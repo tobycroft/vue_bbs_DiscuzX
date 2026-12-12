@@ -67,8 +67,10 @@ const editorConfig = {
         uploading.value++
         try {
           const data = await api.upload.image(file)
-          // insertFn(url, alt, href)
-          insertFn(data.url, file.name || '图片', data.url)
+          // 落库只存 aoss://bucket/md5 引用：这里插入永久地址供编辑器显示，
+          // 后端发帖时会改写成规范引用，读帖时再签临时地址（temp url 会过期，不能入库）。
+          const displayUrl = data.detail || data.url
+          insertFn(displayUrl, file.name || '图片', displayUrl)
         } catch (e) {
           toast(e.message || '图片上传失败', 'error')
         } finally {
