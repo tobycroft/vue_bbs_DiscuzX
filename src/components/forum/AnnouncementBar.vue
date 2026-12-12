@@ -1,7 +1,12 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { announcements } from '../../mock'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useSiteStore } from '@/stores/site'
 
+const siteStore = useSiteStore()
+const announcements = computed(() =>
+  siteStore.announcements.length ? siteStore.announcements : [{ id: 0, title: '暂无公告', time: '' }]
+)
 const current = ref(0)
 let timer = null
 
@@ -25,10 +30,10 @@ onUnmounted(() => {
     <div class="ann-label">📢 公告</div>
     <div class="ann-wrap">
       <transition name="slide" mode="out-in">
-        <a :key="current" href="#" class="ann-item">
-          <span class="ann-title">{{ announcements[current].title }}</span>
-          <span class="ann-time">{{ announcements[current].time }}</span>
-        </a>
+        <RouterLink :key="current" :to="`/thread/${announcements[current]?.id}`" class="ann-item">
+          <span class="ann-title">{{ announcements[current]?.title }}</span>
+          <span class="ann-time">{{ announcements[current]?.time }}</span>
+        </RouterLink>
       </transition>
     </div>
     <div class="ann-dots">

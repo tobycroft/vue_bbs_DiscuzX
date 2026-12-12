@@ -1,7 +1,10 @@
 <script setup>
-import { ref } from 'vue'
-import { onlineMembers, stats } from '../../mock'
+import { computed, ref } from 'vue'
+import { useSiteStore } from '@/stores/site'
 
+const siteStore = useSiteStore()
+const stats = computed(() => siteStore.stats || { online: { total: 0, members: 0, guests: 0, maxToday: 0 } })
+const onlineMembers = computed(() => siteStore.stats?.onlineMembers || [])
 const collapsed = ref(false)
 
 const roleStyle = (role) => {

@@ -1,14 +1,21 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { findForum, getForumBreadcrumb, getForumThreads, getForumTypes } from '../mock'
+import api from '@/api'
+import { useSiteStore } from '@/stores/site'
+import { useToast } from '@/components/common/useToast'
 
 const route = useRoute()
+const siteStore = useSiteStore()
+const { toast } = useToast()
+
 const fid = computed(() => Number(route.params.fid))
-const forum = computed(() => findForum(fid.value))
-const breadcrumb = computed(() => getForumBreadcrumb(fid.value))
-const types = computed(() => getForumTypes(fid.value))
-const allThreads = computed(() => getForumThreads(fid.value))
+const forum = ref(null)
+const types = computed(() => forum.value?.types || [])
+const breadcrumb = computed(() => [
+  { name: '首页', href: '/' },
+  { name: forum.value?.name || '版块', href: `/forum/${fid.value}`, active: true },
+])
 
 const activeType = ref('all')
 const sortBy = ref('lastReply')
@@ -16,7 +23,12 @@ const threadFilter = ref('all')
 const showPinned = ref(true)
 const collected = ref(false)
 const page = ref(1)
-const pageSize = 15
+const pageSize = 20
+const rows = ref([])
+const hasMore = ref(false)
+const loading = ref(false)
+const cursors = ref([{ cursor: '', tid: 0 }])
+const pageCache = ref({})
 
 const threadFilters = [
   { id: 'all', name: '全部主题' },
@@ -26,41 +38,18 @@ const threadFilters = [
   { id: 'essence', name: '精华' },
 ]
 
-const filteredThreads = computed(() => {
-  let list = allThreads.value
-  if (activeType.value !== 'all') {
-    list = list.filter((t) => t.typeId === activeType.value)
-  }
-  if (threadFilter.value === 'hotthread') {
-    list = list.filter((t) => t.hot)
-  } else if (threadFilter.value === 'essence') {
-    list = list.filter((t) => t.essence)
-  }
-  const pinned = showPinned.value ? list.filter((t) => t.pinned) : []
-  const normal = showPinned.value ? list.filter((t) => !t.pinned) : list
-  let sortMode = sortBy.value
-  if (threadFilter.value === 'latest') sortMode = 'time'
-  if (threadFilter.value === 'hot') sortMode = 'views'
-  const sorted = [...normal].sort((a, b) => {
-    if (sortMode === 'replies') return b.replies - a.replies
-    if (sortMode === 'views') return b.views - a.views
-    if (sortMode === 'time') return b.time.localeCompare(a.time)
-    return b.lastReply.localeCompare(a.lastReply)
-  })
-  return [...pinned, ...sorted]
-})
-
-const total = computed(() => filteredThreads.value.length)
+const order = computed(
+  () => ({ lastReply: 'lastpost', replies: 'replies', views: 'views', time: 'dateline' }[sortBy.value] || 'lastpost')
+)
+const total = computed(() => forum.value?.threads || rows.value.length)
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
-const pagedThreads = computed(() => {
-  const start = (page.value - 1) * pageSize
-  return filteredThreads.value.slice(start, start + pageSize)
-})
-
+const pagedThreads = computed(() =>
+  showPinned.value ? rows.value : rows.value.filter((t) => !t.pinned)
+)
 const pageList = computed(() => {
   const pages = []
   const cur = page.value
-  const max = totalPages.value
+  const max = Math.min(totalPages.value, cur + 3)
   for (let i = 1; i <= max; i++) {
     if (i === 1 || i === max || (i >= cur - 2 && i <= cur + 2)) {
       pages.push(i)
@@ -71,22 +60,86 @@ const pageList = computed(() => {
   return pages
 })
 
+function cursorOf(row) {
+  if (order.value === 'lastpost') return { cursor: row.lastReply, tid: row.tid }
+  const field = order.value === 'views' ? 'views' : order.value === 'replies' ? 'replies' : 'time'
+  return { cursor: String(row[field]), tid: row.tid }
+}
+
+async function loadForum() {
+  try {
+    forum.value = await api.view.forumDetail(fid.value)
+  } catch {
+    forum.value = null
+  }
+}
+
+async function loadPage(p) {
+  if (pageCache.value[p]) {
+    rows.value = pageCache.value[p].list
+    hasMore.value = pageCache.value[p].hasMore
+    page.value = p
+    return
+  }
+  if (p > 1 && !cursors.value[p - 1]) {
+    toast('请逐页浏览', 'warning')
+    return
+  }
+  loading.value = true
+  try {
+    const prev = p > 1 ? cursors.value[p - 1] : { cursor: '', tid: 0 }
+    const data = await api.view.forumThreads(fid.value, {
+      order: order.value,
+      cursor: prev.cursor,
+      beforeTid: prev.tid,
+      typeid: activeType.value === 'all' ? 0 : Number(activeType.value),
+      digest: threadFilter.value === 'essence' ? 1 : 0,
+      limit: pageSize,
+    })
+    const list = threadFilter.value === 'hotthread' ? data.list.filter((t) => t.hot) : data.list
+    pageCache.value[p] = { list, hasMore: data.hasMore }
+    rows.value = list
+    hasMore.value = data.hasMore
+    if (data.list.length) cursors.value[p] = cursorOf(data.list[data.list.length - 1])
+    page.value = p
+  } catch (e) {
+    toast(e.message || '加载主题失败', 'error')
+    rows.value = []
+    hasMore.value = false
+  } finally {
+    loading.value = false
+  }
+}
+
+function reload() {
+  cursors.value = [{ cursor: '', tid: 0 }]
+  pageCache.value = {}
+  page.value = 1
+  loadPage(1)
+}
+
 function goPage(p) {
-  if (p === '...' || p < 1 || p > totalPages.value) return
-  page.value = p
+  if (p === '...' || p < 1 || p > totalPages.value || p === page.value) return
+  loadPage(p)
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-watch(
-  () => route.params.fid,
-  () => {
-    activeType.value = 'all'
-    threadFilter.value = 'all'
-    showPinned.value = true
-    collected.value = false
-    page.value = 1
-  }
-)
+watch(() => route.params.fid, () => {
+  activeType.value = 'all'
+  threadFilter.value = 'all'
+  showPinned.value = true
+  collected.value = false
+  loadForum()
+  reload()
+})
+watch([activeType, threadFilter, sortBy], reload)
+watch(() => siteStore.loaded, () => {
+  if (!forum.value) loadForum()
+})
+
+siteStore.load()
+loadForum()
+reload()
 </script>
 
 <template>
@@ -120,7 +173,7 @@ watch(
           <a href="#" class="btn-collect" :class="{ active: collected }" @click.prevent="collected = !collected">
             {{ collected ? '已收藏' : '收藏本版' }}
           </a>
-          <a href="#post" class="btn-post">发布新帖</a>
+          <RouterLink :to="`/post?fid=${fid}`" class="btn-post">发布新帖</RouterLink>
         </div>
       </div>
       <div v-if="forum.rules" class="forum-rules" v-html="forum.rules"></div>
@@ -218,7 +271,7 @@ watch(
           </div>
         </div>
 
-        <div v-if="!pagedThreads.length" class="thread-empty">本版暂无主题，快来抢沙发吧 ~</div>
+        <div v-if="!pagedThreads.length" class="thread-empty">{{ loading ? '加载中…' : '本版暂无主题，快来抢沙发吧 ~' }}</div>
       </div>
 
       <div class="pagination" v-if="totalPages > 1">

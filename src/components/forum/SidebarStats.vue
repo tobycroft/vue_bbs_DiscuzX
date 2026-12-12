@@ -1,5 +1,9 @@
 <script setup>
-import { stats } from '../../mock'
+import { computed } from 'vue'
+import { useSiteStore } from '@/stores/site'
+
+const siteStore = useSiteStore()
+const stats = computed(() => siteStore.stats || { threads: 0, posts: 0, members: 0, todayPosts: 0, yesterdayPosts: 0, newMembers: 0, newestMember: '—' })
 </script>
 
 <template>

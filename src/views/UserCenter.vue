@@ -192,7 +192,8 @@ async function loadList(key) {
   loading.value = true
   try {
     const loader = { threads: 'threads', replies: 'replies', favorites: 'favorites', pokes: 'pokes', credits: 'credits' }[key]
-    list.value = (await api.user[loader]()) || []
+    const data = await api.user[loader]()
+    list.value = Array.isArray(data) ? data : data?.list || []
   } catch (e) {
     toast(e.message || '加载失败', 'error')
     list.value = []
@@ -204,7 +205,8 @@ async function loadList(key) {
 async function loadFriends() {
   loading.value = true
   try {
-    friends.value = (await api.user.friends()) || []
+    const friendData = await api.user.friends()
+    friends.value = Array.isArray(friendData) ? friendData : friendData?.list || []
     applies.value = (await api.user.friendApplies().catch(() => [])) || []
   } finally {
     loading.value = false

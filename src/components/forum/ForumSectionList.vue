@@ -1,6 +1,10 @@
 <script setup>
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { forumSections } from '../../mock'
+import { useSiteStore } from '@/stores/site'
+
+const siteStore = useSiteStore()
+const forumSections = computed(() => siteStore.forumTree)
 </script>
 
 <template>
@@ -8,7 +12,7 @@ import { forumSections } from '../../mock'
     <div v-for="section in forumSections" :key="section.id" class="card forum-section">
       <div class="block-header">
         <div class="block-title">
-          <span class="title-icon">{{ section.icon }}</span>
+          <span class="title-icon">{{ section.icon || '📁' }}</span>
           <span>{{ section.name }}</span>
           <span class="section-desc" v-if="section.desc">{{ section.desc }}</span>
         </div>

@@ -1,33 +1,42 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
-import { findThread, findForum } from '../mock'
+import api from '@/api'
+import { useSiteStore } from '@/stores/site'
+import { useUserStore } from '@/stores/user'
+import { useToast } from '@/components/common/useToast'
 
 const route = useRoute()
+const siteStore = useSiteStore()
+const userStore = useUserStore()
+const { toast } = useToast()
+
 const tid = computed(() => Number(route.params.tid))
-const data = computed(() => findThread(tid.value))
-
+const data = ref(null)
+const loading = ref(false)
 const page = ref(1)
+const pageSize = 30
 
-watch(
-  () => route.params.tid,
-  () => {
-    page.value = 1
+function findForumInTree(fid) {
+  for (const group of siteStore.forumTree) {
+    const hit = group.forums.find((f) => f.id === fid) || group.forums.flatMap((f) => f.subForums || []).find((f) => f.id === fid)
+    if (hit) return { forum: hit, sectionName: group.name }
   }
-)
+  return { forum: null, sectionName: '' }
+}
 
-const forum = computed(() => (data.value ? findForum(data.value.info.fid) : null))
-
+const forum = computed(() => findForumInTree(data.value?.info?.fid || 0).forum)
+const sectionName = computed(() => findForumInTree(data.value?.info?.fid || 0).sectionName)
 const floors = computed(() => data.value?.posts || [])
 
 const votes = reactive({})
 function initVotes() {
   Object.keys(votes).forEach((k) => delete votes[k])
-  ;(data.value?.posts || []).forEach((p) => {
+  floors.value.forEach((p) => {
     votes[p.pid] = { support: p.support ?? 0, oppose: p.oppose ?? 0, my: null }
   })
 }
-watch(() => data.value, initVotes, { immediate: true })
+watch(data, initVotes, { immediate: true })
 
 function toggleVote(post, type) {
   const v = votes[post.pid]
@@ -43,8 +52,17 @@ function toggleVote(post, type) {
 }
 
 const totalReplies = computed(() => data.value?.info.replies || 0)
-const pageSize = 30
-const totalPages = computed(() => Math.max(1, Math.ceil((totalReplies.value + 1) / pageSize)))
+const totalPages = computed(() => Math.max(1, data.value?.pageCount || 1))
+const visiblePages = computed(() => {
+  const max = totalPages.value
+  const cur = page.value
+  const pages = []
+  for (let p = 1; p <= max; p++) {
+    if (p === 1 || p === max || (p >= cur - 2 && p <= cur + 2)) pages.push(p)
+    else if (pages[pages.length - 1] !== '...') pages.push('...')
+  }
+  return pages
+})
 
 const floorLabel = (floor) => {
   if (floor === 1) return '楼主'
@@ -52,11 +70,62 @@ const floorLabel = (floor) => {
   return map[floor] || `${floor} 楼`
 }
 
-const replyText = ref('')
-function submitReply() {
-  if (!replyText.value.trim()) return
-  replyText.value = ''
+async function load() {
+  loading.value = true
+  try {
+    const result = await api.view.threadDetail(tid.value, { page: page.value, limit: pageSize })
+    result.posts.forEach((p) => {
+      p.floor = (page.value - 1) * pageSize + p.floor
+    })
+    data.value = result
+  } catch (e) {
+    data.value = null
+    toast(e.message || '主题加载失败', 'error')
+  } finally {
+    loading.value = false
+  }
 }
+
+function goPage(p) {
+  if (p === '...' || p < 1 || p > totalPages.value || p === page.value) return
+  page.value = p
+  load()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const replyText = ref('')
+const replying = ref(false)
+async function submitReply() {
+  const text = replyText.value.trim()
+  if (!text) return
+  if (!userStore.isLogin) {
+    toast('请先登录后再回复', 'warning')
+    return
+  }
+  replying.value = true
+  try {
+    const safe = text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+    await api.thread.reply(tid.value, { content_html: `<p>${safe.replace(/\n/g, '<br>')}</p>` })
+    replyText.value = ''
+    toast('回复成功', 'success')
+    await load()
+  } catch (e) {
+    toast(e.message || '回复失败', 'error')
+  } finally {
+    replying.value = false
+  }
+}
+
+watch(() => route.params.tid, () => {
+  page.value = 1
+  load()
+})
+watch(() => siteStore.loaded, () => {
+  if (data.value && !forum.value) siteStore.load()
+})
+
+siteStore.load()
+load()
 </script>
 
 <template>
@@ -64,9 +133,9 @@ function submitReply() {
     <nav class="breadcrumb">
       <a href="/">首页</a>
       <span class="sep">›</span>
-      <a href="/forum" class="crumb-link">{{ data.info.sectionName }}</a>
+      <a href="/" class="crumb-link">{{ sectionName || '论坛' }}</a>
       <span class="sep">›</span>
-      <RouterLink :to="`/forum/${data.info.fid}`" class="crumb-link">{{ data.info.forumName }}</RouterLink>
+      <RouterLink :to="`/forum/${data.info.fid}`" class="crumb-link">{{ forum?.name || '版块' }}</RouterLink>
       <span class="sep">›</span>
       <span class="crumb-current" :title="data.info.title">{{ data.info.title }}</span>
     </nav>
@@ -181,13 +250,11 @@ function submitReply() {
     </div>
 
     <div class="card post-pagination">
-      <div class="page-info-text">共 {{ totalReplies + 1 }} 楼，{{ totalPages }} 页</div>
+      <div class="page-info-text">{{ loading ? '加载中…' : `共 ${totalReplies + 1} 楼，${totalPages} 页` }}</div>
       <div class="page-btns">
-        <a href="#" class="page-btn disabled">‹ 上一页</a>
-        <a href="#" class="page-num active">1</a>
-        <a href="#" class="page-num">2</a>
-        <a href="#" class="page-num">3</a>
-        <a href="#" class="page-btn">下一页 ›</a>
+        <a href="#" class="page-btn" :class="{ disabled: page <= 1 }" @click.prevent="goPage(page - 1)">‹ 上一页</a>
+        <a v-for="p in visiblePages" :key="p" href="#" class="page-num" :class="{ active: p === page, ellipsis: p === '...' }" @click.prevent="goPage(p)">{{ p }}</a>
+        <a href="#" class="page-btn" :class="{ disabled: page >= totalPages }" @click.prevent="goPage(page + 1)">下一页 ›</a>
       </div>
     </div>
 
@@ -213,7 +280,7 @@ function submitReply() {
         ></textarea>
         <div class="reply-actions">
           <label class="reply-check"><input type="checkbox" /> 回复后通知我</label>
-          <button class="reply-submit" @click="submitReply">发表回复</button>
+          <button class="reply-submit" :disabled="replying" @click="submitReply">{{ replying ? '发表中…' : '发表回复' }}</button>
         </div>
       </div>
     </div>

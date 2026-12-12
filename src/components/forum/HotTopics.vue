@@ -1,5 +1,10 @@
 <script setup>
-import { hotTopics } from '../../mock'
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useSiteStore } from '@/stores/site'
+
+const siteStore = useSiteStore()
+const hotTopics = computed(() => siteStore.hotTopics)
 
 const rankColor = (rank) => {
   if (rank === 1) return '#ff4d4f'
@@ -21,7 +26,7 @@ const rankColor = (rank) => {
     <ul class="hot-list">
       <li v-for="topic in hotTopics" :key="topic.id" class="hot-item">
         <span class="hot-rank" :style="{ background: rankColor(topic.rank) }">{{ topic.rank }}</span>
-        <a href="#" class="hot-title" :title="topic.title">{{ topic.title }}</a>
+        <RouterLink :to="`/thread/${topic.id}`" class="hot-title" :title="topic.title">{{ topic.title }}</RouterLink>
         <span class="hot-heat">{{ topic.heat.toLocaleString() }}℃</span>
       </li>
     </ul>
