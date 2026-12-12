@@ -1,0 +1,174 @@
+<template>
+  <div class="post-page container">
+    <div class="post-card">
+      <h2 class="post-title">发表主题</h2>
+
+      <div class="form-row">
+        <label class="field-label">选择版块</label>
+        <select v-model.number="form.fid" class="form-select">
+          <option value="" disabled>请选择版块</option>
+          <template v-for="group in siteStore.forumTree" :key="group.group_id">
+            <optgroup :label="group.name">
+              <option v-for="f in group.forums" :key="f.id" :value="f.id" :disabled="f.is_container">
+                {{ f.name }}
+              </option>
+            </optgroup>
+          </template>
+        </select>
+      </div>
+
+      <div class="form-row" v-if="types.length">
+        <label class="field-label">主题分类</label>
+        <select v-model.number="form.typeid" class="form-select">
+          <option :value="0">不分类</option>
+          <option v-for="t in types" :key="t.typeid" :value="t.typeid">{{ t.type_name }}</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="field-label">标题</label>
+        <input v-model.trim="form.title" type="text" class="form-input" maxlength="80" placeholder="请输入标题（80 字以内）" />
+      </div>
+
+      <div class="form-row">
+        <label class="field-label">正文</label>
+        <RichEditor v-model="form.content" placeholder="请输入正文，支持图片粘贴上传…" />
+      </div>
+
+      <div class="post-actions">
+        <button class="btn btn-primary" :disabled="busy || !form.fid || !form.title" @click="submit">
+          {{ busy ? '发布中…' : '发布主题' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { reactive, ref, watch, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import api from '@/api'
+import { useSiteStore } from '@/stores/site'
+import { useToast } from '@/components/common/useToast'
+import RichEditor from '@/components/common/RichEditor.vue'
+import { stripHtml } from '@/utils/format'
+
+const router = useRouter()
+const route = useRoute()
+const siteStore = useSiteStore()
+const { toast } = useToast()
+
+const form = reactive({
+  fid: Number(route.query.fid) || '',
+  typeid: 0,
+  title: '',
+  content: '<p><br></p>',
+})
+const types = ref([])
+const busy = ref(false)
+
+onMounted(() => {
+  siteStore.load()
+  if (form.fid) loadTypes(form.fid)
+})
+
+async function loadTypes(fid) {
+  try {
+    const detail = await api.forum.detail(fid)
+    types.value = detail?.types || []
+  } catch {
+    types.value = []
+  }
+}
+
+// 切换版块时刷新分类
+watch(
+  () => form.fid,
+  (v) => {
+    form.typeid = 0
+    if (v) loadTypes(v)
+  },
+)
+
+async function submit() {
+  const plain = stripHtml(form.content, 0)
+  if (plain.length < 2 && !/<img/i.test(form.content)) {
+    toast('正文内容太少了', 'warning')
+    return
+  }
+  busy.value = true
+  try {
+    const data = await api.thread.create({
+      fid: form.fid,
+      typeid: form.typeid,
+      title: form.title,
+      content_html: form.content,
+    })
+    toast('发布成功！', 'success')
+    router.push(`/thread/${data.tid}`)
+  } catch (e) {
+    toast(e.message || '发布失败', 'error')
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<style scoped>
+.post-page {
+  padding: 20px 12px;
+}
+.post-card {
+  background: var(--color-bg-white);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 20px;
+}
+.post-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+.form-row {
+  margin-bottom: 14px;
+}
+.field-label {
+  display: block;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin-bottom: 6px;
+}
+.form-select,
+.form-input {
+  width: 100%;
+  height: 38px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
+  background: #fff;
+}
+.form-select:focus,
+.form-input:focus {
+  border-color: var(--color-primary);
+}
+.post-actions {
+  margin-top: 16px;
+}
+.btn {
+  border: none;
+  border-radius: 4px;
+  padding: 9px 22px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+</style>

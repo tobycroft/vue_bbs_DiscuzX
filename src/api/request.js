@@ -1,0 +1,59 @@
+import axios from 'axios'
+import router from '@/router'
+import { useUserStore } from '@/stores/user'
+
+/**
+ * 统一请求封装。
+ * 后端 tuuz RET 格式：HTTP 200 + { code, data, echo }，code===0 成功。
+ * 登录态：按后端 LoginedController 的 Header 模式携带 uid / token 请求头。
+ */
+const request = axios.create({
+  baseURL: '/v1',
+  timeout: 15000,
+})
+
+request.interceptors.request.use((config) => {
+  const userStore = useUserStore()
+  if (userStore.uid && userStore.token) {
+    config.headers.uid = userStore.uid
+    config.headers.token = userStore.token
+  }
+  return config
+})
+
+request.interceptors.response.use(
+  (response) => {
+    const body = response.data
+    // 非 RET 包装（如验证码图片流）直接透传
+    if (body === null || typeof body !== 'object' || !('code' in body)) {
+      return body
+    }
+    if (body.code === 0) {
+      return body.data
+    }
+    // 登录态失效
+    if (body.echo === 'Auth_fail' || body.data === 'Auth_fail') {
+      const userStore = useUserStore()
+      userStore.logout()
+      const needAuth = router.currentRoute.value.meta?.requiresAuth
+      if (needAuth) {
+        router.push({ name: 'Login', query: { redirect: router.currentRoute.value.fullPath } })
+      }
+    }
+    return Promise.reject(new ApiError(body.code, body.echo || body.data || '请求失败'))
+  },
+  (error) => {
+    const msg = error.response?.data?.echo || error.message || '网络异常'
+    return Promise.reject(new ApiError(error.response?.status ?? -1, msg))
+  },
+)
+
+export class ApiError extends Error {
+  constructor(code, message) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+  }
+}
+
+export default request

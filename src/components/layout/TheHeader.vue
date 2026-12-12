@@ -1,13 +1,28 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { topNav, subNav } from '../../mock'
+import { useUserStore } from '@/stores/user'
+import Avatar from '@/components/common/Avatar.vue'
 
-const isLogin = ref(false)
+const router = useRouter()
+const userStore = useUserStore()
+const isLogin = userStore.isLogin
 const quickOpen = ref(false)
 const keyword = ref('')
 
 function toggleQuick() {
   quickOpen.value = !quickOpen.value
+}
+
+function doSearch() {
+  const kw = keyword.value.trim()
+  if (kw) router.push({ name: 'Search', query: { keyword: kw } })
+}
+
+async function doLogout() {
+  userStore.logout()
+  router.push('/')
 }
 </script>
 
@@ -34,19 +49,25 @@ function toggleQuick() {
       </nav>
 
       <div class="header-right">
-        <form class="search-box" @submit.prevent>
+        <form class="search-box" @submit.prevent="doSearch">
           <input v-model="keyword" type="text" class="search-input" placeholder="搜索帖子、用户、版块" />
           <button type="submit" class="search-btn">搜索</button>
         </form>
 
         <div class="user-area" v-if="!isLogin">
-          <a href="#login" class="link-login">登录</a>
-          <a href="#register" class="link-register">注册</a>
+          <router-link :to="{ name: 'Login' }" class="link-login">登录</router-link>
+          <router-link :to="{ name: 'Register' }" class="link-register">注册</router-link>
         </div>
         <div class="user-area logged" v-else>
-          <span class="avatar"></span>
-          <span class="username">我的账号</span>
-          <a href="#msg" class="icon-msg" title="消息">🔔</a>
+          <router-link :to="`/space/${userStore.uid}`" class="me-link">
+            <Avatar :url="userStore.avatarUrl" :name="userStore.username" size="sm" />
+            <span class="username">{{ userStore.username }}</span>
+          </router-link>
+          <router-link :to="{ name: 'Notifications' }" class="icon-msg" title="通知">
+            🔔
+            <span v-if="userStore.unreadNotify > 0" class="msg-badge">{{ userStore.unreadNotify > 99 ? '99+' : userStore.unreadNotify }}</span>
+          </router-link>
+          <button class="logout-btn" @click="doLogout">退出</button>
         </div>
 
         <div class="quick-nav" @click="toggleQuick">
@@ -207,6 +228,40 @@ function toggleQuick() {
 .icon-msg {
   font-size: 16px;
   position: relative;
+}
+
+.me-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text);
+}
+
+.msg-badge {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 10px;
+  line-height: 14px;
+  padding: 0 4px;
+  border-radius: 8px;
+}
+
+.logout-btn {
+  border: 1px solid var(--color-border);
+  background: none;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
 }
 
 .quick-nav {
