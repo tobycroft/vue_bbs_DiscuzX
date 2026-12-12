@@ -127,10 +127,10 @@ function normalizeForum(raw = {}) {
     posts: toNum(raw.posts),
     todayPosts: toNum(raw.today_posts ?? raw.todayPosts),
     moderators: toStr(raw.moderators).split(/[,，;；、\n]/).map((s) => s.trim()).filter(Boolean),
-    isContainer: !!raw.is_container,
+    isContainer: !!(raw.is_container ?? raw.isContainer),
     iconUrl: iconUrl(name),
     iconWidth: 100,
-    subForums: [],
+    subForums: (raw.subforums || []).map(normalizeForum),
     types: (raw.types || []).map((t) => ({
       id: toNum(t.typeid ?? t.id),
       typeid: toNum(t.typeid ?? t.id),
