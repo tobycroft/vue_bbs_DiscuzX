@@ -13,7 +13,7 @@
           <input v-model="form.password2" type="password" placeholder="确认密码" autocomplete="new-password" required />
         </div>
         <div class="form-row captcha-row">
-          <input v-model.trim="form.captcha_code" type="text" placeholder="验证码" maxlength="8" required />
+          <input v-model.trim="form.captcha_code" type="text" placeholder="4位数字验证码" maxlength="4" required />
           <img v-if="captcha.image" class="captcha-img" :src="captcha.image" title="点击刷新" @click="loadCaptcha" />
           <span v-else class="captcha-loading" @click="loadCaptcha">验证码加载失败，点击重试</span>
         </div>
