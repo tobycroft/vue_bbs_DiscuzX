@@ -98,6 +98,11 @@ const moderation = {
   scope: () => request.get('/moderation/scope'),
   reports: () => request.get('/moderation/reports'),
   handleReport: (id, status) => request.put(`/moderation/reports/${id}/handle`, { status }),
+  forumAudit: () => request.get('/moderation/forum-audit'),
+  updateForumAudit: (fid, enabled) => request.put('/moderation/forum-audit', { fid, audit_new_threads: enabled }),
+  threads: (params) => request.get('/moderation/threads', { params }),
+  auditThread: (tid, status) => request.put(`/moderation/threads/${tid}/audit`, { status }),
+  setThreadReadLevel: (tid, level) => request.put(`/moderation/threads/${tid}/read-level`, { read_level: level }),
 }
 
 const chat = {
@@ -132,11 +137,6 @@ const admin = {
     request.put('/admin/forum-levels', { fid, view_level: viewLevel, post_level: postLevel }),
   forumTree: () => request.get('/admin/forum-tree'),
   updateForumTree: (list) => request.put('/admin/forum-tree', { list }),
-  forumAudit: () => request.get('/admin/forum-audit'),
-  updateForumAudit: (fid, enabled) => request.put('/admin/forum-audit', { fid, audit_new_threads: enabled }),
-  threads: (params) => request.get('/admin/threads', { params }),
-  auditThread: (tid, status) => request.put(`/admin/threads/${tid}/audit`, { status }),
-  setThreadReadLevel: (tid, level) => request.put(`/admin/threads/${tid}/read-level`, { read_level: level }),
 }
 
 const upload = {

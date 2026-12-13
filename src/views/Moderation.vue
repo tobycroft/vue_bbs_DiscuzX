@@ -17,6 +17,11 @@ const scope = ref(null)
 const rows = ref([])
 const loading = ref(false)
 const handling = ref({})
+const auditRows = ref([])
+const threadRows = ref([])
+const threadLoading = ref(false)
+const auditSaving = ref({})
+const threadSaving = ref({})
 
 const forumNames = computed(() => {
   const map = {}
@@ -47,7 +52,7 @@ async function checkScope() {
   }
   try {
     scope.value = await api.moderation.scope()
-    await loadReports()
+    await Promise.all([loadReports(), loadAuditSettings(), loadThreads()])
   } catch (e) {
     error.value = e?.message || '没有内容管理权限'
   } finally {
@@ -64,6 +69,69 @@ async function loadReports() {
     toast(e?.message || '举报列表加载失败', 'error')
   } finally {
     loading.value = false
+  }
+}
+
+async function loadAuditSettings() {
+  try {
+    const data = await api.moderation.forumAudit()
+    auditRows.value = data?.list || []
+  } catch (e) {
+    toast(e?.message || '审核设置加载失败', 'error')
+  }
+}
+
+async function toggleForumAudit(row) {
+  if (auditSaving.value[row.fid]) return
+  auditSaving.value[row.fid] = true
+  try {
+    const data = await api.moderation.updateForumAudit(row.fid, !row.audit_new_threads)
+    row.audit_new_threads = !!data?.audit_new_threads
+    toast('审核设置已保存', 'success')
+  } catch (e) {
+    toast(e?.message || '审核设置保存失败', 'error')
+  } finally {
+    auditSaving.value[row.fid] = false
+  }
+}
+
+async function loadThreads() {
+  threadLoading.value = true
+  try {
+    const data = await api.moderation.threads({ status: -1, limit: 100 })
+    threadRows.value = data?.list || []
+  } catch (e) {
+    toast(e?.message || '帖子列表加载失败', 'error')
+  } finally {
+    threadLoading.value = false
+  }
+}
+
+async function auditThread(row, status) {
+  if (threadSaving.value[row.tid]) return
+  threadSaving.value[row.tid] = true
+  try {
+    await api.moderation.auditThread(row.tid, status)
+    row.audit_status = status
+    toast('审核状态已保存', 'success')
+  } catch (e) {
+    toast(e?.message || '审核失败', 'error')
+  } finally {
+    threadSaving.value[row.tid] = false
+  }
+}
+
+async function setReadLevel(row, level) {
+  if (threadSaving.value[row.tid]) return
+  threadSaving.value[row.tid] = true
+  try {
+    await api.moderation.setThreadReadLevel(row.tid, level)
+    row.read_level = Number(level)
+    toast('阅读等级已保存', 'success')
+  } catch (e) {
+    toast(e?.message || '阅读等级保存失败', 'error')
+  } finally {
+    threadSaving.value[row.tid] = false
   }
 }
 
@@ -113,7 +181,8 @@ onMounted(() => {
       <RouterLink to="/">返回论坛首页</RouterLink>
     </div>
 
-    <div v-else class="card report-panel">
+    <div v-else>
+      <div class="card report-panel">
       <div class="panel-head">
         <div>
           <h3>帖子举报</h3>
@@ -143,6 +212,58 @@ onMounted(() => {
           <div v-if="Number(row.status) === 0" class="report-actions">
             <button type="button" class="small-btn" :disabled="handling[row.id]" @click="handle(row, 1)">确认处理</button>
             <button type="button" class="small-btn ghost" :disabled="handling[row.id]" @click="handle(row, 2)">忽略</button>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div class="card audit-panel">
+        <div class="panel-head">
+          <div>
+            <h3>新帖审核</h3>
+            <span class="panel-tip">开启后普通用户新帖需审核，可在本页帖子列表中处理。</span>
+          </div>
+          <button type="button" class="primary-btn" @click="loadAuditSettings">刷新设置</button>
+        </div>
+        <div v-if="!auditRows.length" class="empty">暂无可管理的版块</div>
+        <div v-else class="switch-list">
+          <div v-for="row in auditRows" :key="row.fid" class="switch-row">
+            <span>{{ row.name }}</span>
+            <button class="small-btn" :class="row.audit_new_threads ? 'audit-on' : 'audit-off'" type="button" :disabled="auditSaving[row.fid]" @click="toggleForumAudit(row)">
+              {{ row.audit_new_threads ? '已开启，点击关闭' : '未开启，点击开启' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card thread-panel">
+        <div class="panel-head">
+          <div>
+            <h3>帖子审核与权限</h3>
+            <span class="panel-tip">仅显示您有权管理的版块。</span>
+          </div>
+          <button type="button" class="primary-btn" :disabled="threadLoading" @click="loadThreads">
+            {{ threadLoading ? '刷新中…' : '刷新列表' }}
+          </button>
+        </div>
+        <Loading v-if="threadLoading && !threadRows.length" />
+        <div v-else-if="!threadRows.length" class="empty">暂无帖子</div>
+        <div v-else class="thread-list">
+          <div v-for="t in threadRows" :key="t.tid" class="thread-item">
+            <div class="thread-main">
+              <RouterLink :to="`/thread/${t.tid}`" class="thread-link">{{ t.title }}</RouterLink>
+              <span class="section-hint">{{ t.forum_name || ('版块 ' + t.fid) }} · {{ t.author_name }} · LV{{ t.read_level || 0 }} · {{ t.dateline }}</span>
+            </div>
+            <div class="thread-actions">
+              <select :value="Number(t.read_level) || 0" class="fid-select" @change="setReadLevel(t, $event.target.value)">
+                <option v-for="n in 7" :key="n" :value="n - 1">LV{{ n - 1 }}</option>
+              </select>
+              <button v-if="Number(t.audit_status) === 0" type="button" class="small-btn" :disabled="threadSaving[t.tid]" @click="auditThread(t, 1)">通过</button>
+              <button v-if="Number(t.audit_status) === 0" type="button" class="small-btn ghost" :disabled="threadSaving[t.tid]" @click="auditThread(t, 2)">拒绝</button>
+              <span v-else class="status-tag" :class="Number(t.audit_status) === 1 ? 'done' : 'ignored'">
+                {{ Number(t.audit_status) === 1 ? '已通过' : '已拒绝' }}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -180,4 +301,14 @@ onMounted(() => {
 .primary-btn, .plain-btn { border-radius: 4px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
 .primary-btn { border: 1px solid var(--color-primary); background: var(--color-primary); color: #fff; }
 .plain-btn { border: 1px solid var(--color-border); background: #fff; color: var(--color-text-secondary); }
+.audit-panel, .thread-panel { margin-top: 14px; padding: 16px 18px; }
+.switch-list, .thread-list { display: flex; flex-direction: column; gap: 10px; }
+.switch-row, .thread-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--color-border); border-radius: 4px; padding: 10px 12px; }
+.thread-item { align-items: flex-start; }
+.thread-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.section-hint { color: var(--color-text-light); font-size: 12px; }
+.thread-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.fid-select { border: 1px solid var(--color-border); border-radius: 4px; padding: 5px 8px; font-size: 12px; background: #fff; color: var(--color-text-secondary); }
+.small-btn.audit-on { background: var(--color-success); border-color: var(--color-success); color: #fff; }
+.small-btn.audit-off { background: #f2f3f5; border-color: var(--color-border); color: var(--color-text-secondary); }
 </style>

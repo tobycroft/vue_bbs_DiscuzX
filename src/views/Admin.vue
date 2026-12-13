@@ -154,24 +154,6 @@
           <button class="primary-btn" type="button" :disabled="levelSaving || levelLoading" @click="saveForumLevels">保存等级门槛</button>
         </section>
 
-        <section v-show="activePanel === 'audit'" class="card settings-card">
-          <div class="settings-head"><h3>新帖审核</h3><span class="settings-tip">开启后普通用户新帖需管理员审核。</span></div>
-          <div v-for="row in forumAuditList" :key="row.fid" class="switch-row"><span>{{ row.name }}</span><button class="small-btn" :class="row.audit_new_threads ? 'audit-on' : 'audit-off'" type="button" @click="toggleForumAudit(row)">{{ row.audit_new_threads ? '已开启，点击关闭' : '未开启，点击开启' }}</button></div>
-        </section>
-
-        <section v-show="activePanel === 'threads'" class="card settings-card">
-          <div class="settings-head"><h3>帖子管理</h3><span class="settings-tip">待审核帖子与阅读等级。</span></div>
-          <div v-for="t in threads" :key="t.tid" class="thread-row">
-            <div class="thread-main"><strong>{{ t.title }}</strong><span class="section-hint">{{ t.author_name }} · LV{{ t.read_level || 0 }} · {{ formatDate(t.dateline) }}</span></div>
-            <div class="thread-actions">
-              <select :value="Number(t.read_level) || 0" class="fid-select" @change="setReadLevel(t, $event.target.value)"><option v-for="n in 7" :key="n" :value="n - 1">LV{{ n - 1 }}</option></select>
-              <button v-if="Number(t.audit_status) === 0" class="small-btn" type="button" @click="audit(t, 1)">通过</button>
-              <button v-if="Number(t.audit_status) === 0" class="small-btn" type="button" @click="audit(t, 2)">拒绝</button>
-              <span v-else class="section-hint">{{ Number(t.audit_status) === 1 ? '已通过' : '已拒绝' }}</span>
-            </div>
-          </div>
-          <div v-if="!threads.length" class="section-hint">暂无帖子</div>
-        </section>
       </main>
     </div>
   </div>
@@ -193,8 +175,7 @@ const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role:
 const menuGroups = [
   { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板数量' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
-  { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }, { key: 'audit', label: '新帖审核' }] },
-  { title: '论坛帖子管理', items: [{ key: 'threads', label: '帖子审核与权限' }] },
+  { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
 ]
 const siteStore = useSiteStore()
 const userStore = useUserStore()
@@ -232,9 +213,7 @@ const forumRows = ref([])
 const treeSaving = ref(false)
 const dragFid = ref(0)
 const dragOverFid = ref(0)
-const forumAuditList = ref([])
 const loginRecords = ref([])
-const threads = ref([])
 
 const forumOptions = computed(() => siteStore.forumTree.flatMap((group) => group.forums.flatMap((forum) => [forum, ...(forum.subForums || [])])))
 
@@ -377,13 +356,8 @@ async function saveForumTree() {
   treeSaving.value = true
   try { const list = forumRows.value.map((row, index) => ({ fid: row.fid, parent_fid: Number(row.parent_fid) || 0, display_order: index })); const data = await api.admin.updateForumTree(list); const flat = []; for (const group of data?.list || []) flattenForumTree(group.forums, 0, flat); forumRows.value = flat; reorderRows(); await siteStore.load(true); toast('板块层级已保存', 'success') } catch (e) { handleError(e, '板块层级保存失败') } finally { treeSaving.value = false }
 }
-async function loadForumAudit() { try { const data = await api.admin.forumAudit(); forumAuditList.value = data?.list || [] } catch (e) { handleError(e, '审核配置加载失败') } }
-async function toggleForumAudit(row) { try { const data = await api.admin.updateForumAudit(row.fid, !row.audit_new_threads); row.audit_new_threads = !!data?.audit_new_threads; toast('审核设置已保存', 'success') } catch (e) { handleError(e, '审核设置保存失败') } }
 async function loadLoginRecords() { try { const data = await api.admin.loginRecords({ limit: 50 }); loginRecords.value = data?.list || [] } catch (e) { toast(e.message || '登录记录加载失败', 'error') } }
-async function loadThreads() { try { const data = await api.admin.threads({ status: -1, limit: 100 }); threads.value = data?.list || [] } catch (e) { toast(e.message || '帖子列表加载失败', 'error') } }
 async function setUserLevel(user, level) { busyUids[user.uid] = true; try { await api.admin.setUserLevel(user.uid, level); user.level = Number(level); toast('用户等级已保存', 'success') } catch (e) { handleError(e, '用户等级保存失败') } finally { busyUids[user.uid] = false } }
-async function audit(thread, status) { try { await api.admin.auditThread(thread.tid, status); thread.audit_status = status; toast('审核状态已保存', 'success') } catch (e) { handleError(e, '审核失败') } }
-async function setReadLevel(thread, level) { try { await api.admin.setThreadReadLevel(thread.tid, level); thread.read_level = Number(level); toast('阅读等级已保存', 'success') } catch (e) { handleError(e, '阅读等级保存失败') } }
 async function checkAdmin() {
   checking.value = true
   authError.value = ''
@@ -391,7 +365,7 @@ async function checkAdmin() {
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
   await loadUsers(true)
   if (authError.value) return
-  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadForumTree(), loadForumAudit(), loadLoginRecords(), loadThreads()])
+  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadForumTree(), loadLoginRecords()])
   checking.value = false
 }
 function retry() { checkAdmin() }
@@ -464,8 +438,6 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .plain-btn, .small-btn { border: 1px solid var(--color-border); background: #fff; color: var(--color-text-secondary); border-radius: 4px; font-size: 12px; cursor: pointer; }
 .plain-btn { padding: 7px 16px; }
 .small-btn { padding: 5px 12px; }
-.audit-on { background: var(--color-success); border-color: var(--color-success); color: #fff; }
-.audit-off { background: #f2f3f5; border-color: var(--color-border); color: var(--color-text-secondary); }
 .primary-btn:disabled, .plain-btn:disabled, .small-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .user-list { display: grid; gap: 12px; }
 .user-card { padding: 16px 18px; }
@@ -485,7 +457,7 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .tag-remove { border: none; background: none; color: inherit; font-size: 12px; cursor: pointer; padding: 0; }
 .credit-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .level-table, .tree-table, .log-table { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-.level-row, .tree-row, .log-row, .thread-row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.level-row, .tree-row, .log-row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
 .level-row { display: grid; grid-template-columns: 2fr 1fr 1fr; }
 .level-row-head, .log-head { color: var(--color-text-secondary); font-weight: 600; }
 .level-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -494,10 +466,6 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .tree-row.drag-over { border-color: var(--color-primary); background: var(--color-primary-light); }
 .tree-name { flex: 1; font-weight: 600; }
 .tree-meta { font-size: 12px; color: var(--color-text-light); }
-.switch-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--color-border-light); font-size: 13px; }
-.thread-row { justify-content: space-between; border-bottom: 1px dashed var(--color-border-light); padding: 8px 0; }
-.thread-main { display: flex; flex-direction: column; gap: 4px; }
-.thread-actions { display: flex; align-items: center; gap: 8px; }
 .load-more { text-align: center; padding: 16px 0 4px; }
 @media (max-width: 860px) { .admin-layout { flex-direction: column; } .admin-sidebar { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .side-group + .side-group { margin-top: 0; padding-top: 0; border-top: none; } }
 </style>
