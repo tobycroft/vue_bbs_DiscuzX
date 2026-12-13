@@ -76,56 +76,21 @@
           <Loading v-if="listLoading && !users.length" />
           <EmptyState v-else-if="!users.length" text="没有找到用户" />
           <div v-else class="user-list">
-            <div v-for="u in users" :key="u.uid" class="card user-card">
-              <div class="user-summary">
-                <div class="user-summary-main">
-                  <div class="user-main">
-                    <strong class="user-name">{{ u.username || '未命名用户' }}</strong>
-                    <span class="user-meta">UID {{ u.uid }}</span>
-                    <span class="user-meta">{{ u.group_name || '会员' }}</span>
-                    <span class="user-meta credits">积分 {{ u.credits || 0 }}</span>
-                    <span class="user-meta">等级 LV{{ levelOf(u) }}</span>
-                  </div>
-                  <div class="user-dates">注册 {{ formatDate(u.regdate) }} · 最近访问 {{ formatDate(u.lastvisit) }}</div>
-                </div>
-                <button class="small-btn" type="button" @click="toggleUserEdit(u.uid)">{{ editingUids[u.uid] ? '收起修改' : '修改权限' }}</button>
-              </div>
-              <template v-if="editingUids[u.uid]">
-              <div class="admin-section">
-                <div class="section-title">角色与等级</div>
-                <div v-if="u.roleLoading" class="section-hint">角色加载中…</div>
-                <template v-else>
-                  <div class="role-row">
-                    <span class="role-label">版主</span>
-                    <select v-model.number="moderatorFids[u.uid]" class="fid-select"><option :value="0">请选择版块</option><option v-for="f in forumOptions" :key="f.id" :value="f.id">{{ f.name }}</option></select>
-                    <button class="small-btn" type="button" :disabled="busyUids[u.uid]" @click="assignRole(u, 'moderator', moderatorFids[u.uid])">分配版主</button>
-                    <span v-for="r in moderatorRoles(u)" :key="'m-' + r.fid" class="role-tag">{{ roleLabel(r) }}<button type="button" class="tag-remove" @click="revokeRole(u, 'moderator', r.fid)">撤销</button></span>
-                  </div>
-                  <div v-for="item in globalRoles" :key="item.role" v-show="canManageRole(item.role)" class="role-row">
-                    <span class="role-label">{{ item.label }}</span>
-                    <span v-if="hasRole(u, item.role)" class="role-tag active">已拥有</span>
-                    <button v-if="hasRole(u, item.role)" class="small-btn" type="button" @click="revokeRole(u, item.role)">撤销</button>
-                    <template v-else><span class="section-hint">未分配</span><button class="small-btn" type="button" @click="assignRole(u, item.role)">分配</button></template>
-                  </div>
-                  <div class="role-row">
-                    <span class="role-label">用户等级</span>
-                    <select :value="levelOf(u)" class="fid-select" :disabled="busyUids[u.uid]" @change="setUserLevel(u, $event.target.value)"><option v-for="n in 6" :key="n" :value="n">LV{{ n }}</option></select>
-                    <span class="section-hint">设定后优先于积分自动等级</span>
-                  </div>
-                </template>
-              </div>
-              <div class="admin-section">
-                <div class="section-title">调整积分</div>
-                <div class="credit-row">
-                  <input v-model.number="creditForms[u.uid].delta" class="small-input" type="number" placeholder="增减值" />
-                  <input v-model.trim="creditForms[u.uid].remark" class="remark-input" type="text" placeholder="备注（可选）" />
-                  <button class="small-btn" type="button" :disabled="busyUids[u.uid]" @click="adjustCredits(u)">调整积分</button>
-                </div>
-              </div>
-              </template>
+            <div v-for="u in users" :key="u.uid" class="user-row">
+              <strong class="user-name">{{ u.username || '未命名用户' }}</strong>
+              <span class="user-meta">UID {{ u.uid }}</span>
+              <span class="user-meta">{{ u.group_name || '会员' }}</span>
+              <span class="user-meta credits">积分 {{ u.credits || 0 }}</span>
+              <span class="user-meta">LV{{ levelOf(u) }}</span>
+              <span class="user-meta user-regdate">注册 {{ formatDate(u.regdate) }}</span>
+              <button class="small-btn" type="button" @click="openUserEdit(u)">修改</button>
             </div>
           </div>
-          <div v-if="hasMore" class="load-more"><button class="plain-btn" type="button" :disabled="listLoading" @click="loadMoreUsers">加载更多用户</button></div>
+          <div class="user-pager">
+            <button class="plain-btn" type="button" :disabled="listLoading || currentPage <= 1" @click="goPage(currentPage - 1)">上一页</button>
+            <span class="pager-info">{{ totalUsers ? `第 ${currentPage} / ${pageCount} 页，共 ${totalUsers} 人` : '暂无用户' }}</span>
+            <button class="plain-btn" type="button" :disabled="listLoading || currentPage >= pageCount" @click="goPage(currentPage + 1)">下一页</button>
+          </div>
         </section>
 
         <section v-show="activePanel === 'login'" class="card settings-card">
@@ -181,6 +146,43 @@
         </section>
 
       </main>
+
+    <Modal v-model:visible="userEditVisible" :title="editingUser ? '修改用户 - ' + (editingUser.username || editingUser.uid) : '修改用户'" width="640px">
+      <div v-if="editingUser" class="admin-section">
+        <div class="section-title">角色与等级</div>
+        <div v-if="editingUser.roleLoading" class="section-hint">角色加载中…</div>
+        <template v-else>
+          <div class="role-row">
+            <span class="role-label">版主</span>
+            <select v-model.number="moderatorFids[editingUser.uid]" class="fid-select"><option :value="0">请选择版块</option><option v-for="f in forumOptions" :key="f.id" :value="f.id">{{ f.name }}</option></select>
+            <button class="small-btn" type="button" :disabled="busyUids[editingUser.uid]" @click="assignRole(editingUser, 'moderator', moderatorFids[editingUser.uid])">分配版主</button>
+            <span v-for="r in moderatorRoles(editingUser)" :key="'m-' + r.fid" class="role-tag">{{ roleLabel(r) }}<button type="button" class="tag-remove" @click="revokeRole(editingUser, 'moderator', r.fid)">撤销</button></span>
+          </div>
+          <div v-for="item in globalRoles" :key="item.role" v-show="canManageRole(item.role)" class="role-row">
+            <span class="role-label">{{ item.label }}</span>
+            <span v-if="hasRole(editingUser, item.role)" class="role-tag active">已拥有</span>
+            <button v-if="hasRole(editingUser, item.role)" class="small-btn" type="button" @click="revokeRole(editingUser, item.role)">撤销</button>
+            <template v-else><span class="section-hint">未分配</span><button class="small-btn" type="button" @click="assignRole(editingUser, item.role)">分配</button></template>
+          </div>
+          <div class="role-row">
+            <span class="role-label">用户等级</span>
+            <select :value="levelOf(editingUser)" class="fid-select" :disabled="busyUids[editingUser.uid]" @change="setUserLevel(editingUser, $event.target.value)"><option v-for="n in 6" :key="n" :value="n">LV{{ n }}</option></select>
+            <span class="section-hint">设定后优先于积分自动等级</span>
+          </div>
+        </template>
+      </div>
+      <div v-if="editingUser" class="admin-section">
+        <div class="section-title">调整积分</div>
+        <div class="credit-row">
+          <input v-model.number="creditForms[editingUser.uid].delta" class="small-input" type="number" placeholder="增减值" />
+          <input v-model.trim="creditForms[editingUser.uid].remark" class="remark-input" type="text" placeholder="备注（可选）" />
+          <button class="small-btn" type="button" :disabled="busyUids[editingUser.uid]" @click="adjustCredits(editingUser)">调整积分</button>
+        </div>
+      </div>
+      <template #footer>
+        <button class="btn-plain" type="button" @click="userEditVisible = false">关闭</button>
+      </template>
+    </Modal>
     </div>
   </div>
 </template>
@@ -195,6 +197,7 @@ import { useToast } from '@/components/common/useToast'
 import { relativeTime } from '@/utils/format'
 import Loading from '@/components/common/Loading.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import Modal from '@/components/common/Modal.vue'
 
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
@@ -213,10 +216,11 @@ const activePanel = ref('site')
 const searchQuery = ref('')
 const users = ref([])
 const listLoading = ref(false)
-const hasMore = ref(false)
-const beforeUid = ref(0)
-const beforeRegdate = ref('')
-const editingUids = reactive({})
+const currentPage = ref(1)
+const pageCount = ref(1)
+const totalUsers = ref(0)
+const userEditVisible = ref(false)
+const editingUser = ref(null)
 const moderatorFids = reactive({})
 const creditForms = reactive({})
 const busyUids = reactive({})
@@ -271,22 +275,22 @@ async function loadUserRoles(user) {
   user.roleLoading = true
   try { user.roles = (await api.admin.roles(user.uid)) || [] } catch (e) { user.roles = []; handleError(e, '角色列表加载失败') } finally { user.roleLoading = false }
 }
-async function loadUsers(reset = true) {
-  if (reset) { beforeUid.value = 0; beforeRegdate.value = '' }
+async function loadUsers() {
   listLoading.value = true
   try {
-    const data = await api.admin.users({ q: searchQuery.value.trim(), before_uid: beforeUid.value, before_regdate: beforeRegdate.value, limit: pageSize })
+    const data = await api.admin.users({ q: searchQuery.value.trim(), page: currentPage.value, limit: pageSize })
     const list = data?.list || []
     list.forEach((u) => { u.roles = []; u.roleLoading = false; moderatorFids[u.uid] = 0; ensureCreditForm(u.uid) })
-    users.value = reset ? list : [...users.value, ...list]
-    hasMore.value = !!data?.has_more
-    const last = users.value[users.value.length - 1]
-    beforeUid.value = hasMore.value && last ? Number(last.uid) || 0 : 0
-    beforeRegdate.value = hasMore.value && last ? last.regdate || '' : ''
+    users.value = list
+    totalUsers.value = Number(data?.total) || 0
+    pageCount.value = Math.max(1, Number(data?.page_count) || 1)
+    if (!list.length && currentPage.value > 1) { currentPage.value = pageCount.value; await loadUsers(); return }
     await Promise.all(users.value.map(loadUserRoles))
-  } catch (e) { if (reset) users.value = []; hasMore.value = false; handleError(e, '用户列表加载失败') } finally { listLoading.value = false }
+  } catch (e) { users.value = []; totalUsers.value = 0; pageCount.value = 1; handleError(e, '用户列表加载失败') } finally { listLoading.value = false }
 }
-function toggleUserEdit(uid) { editingUids[uid] = !editingUids[uid] }
+function goPage(page) { if (page < 1 || page > pageCount.value || page === currentPage.value) return; currentPage.value = page; loadUsers() }
+function searchUsers() { currentPage.value = 1; loadUsers() }
+function openUserEdit(user) { editingUser.value = user; userEditVisible.value = true }
 function onLogoError(event) { event.target.style.display = 'none' }
 async function uploadSiteLogo(event) {
   const input = event.target
@@ -443,14 +447,12 @@ async function checkAdmin() {
   authError.value = ''
   users.value = []
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
-  await loadUsers(true)
+  await loadUsers()
   if (authError.value) return
   await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadForumTree(), loadLoginRecords()])
   checking.value = false
 }
 function retry() { checkAdmin() }
-function searchUsers() { loadUsers(true) }
-function loadMoreUsers() { if (!listLoading.value && hasMore.value) loadUsers(false) }
 async function assignRole(user, role, fid = 0) {
   if (!canManageRole(role)) { toast('只有超级管理员可以分配管理员', 'warning'); return }
   const fidValue = role === 'moderator' ? Number(fid) || 0 : 0
@@ -519,15 +521,15 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .plain-btn { padding: 7px 16px; }
 .small-btn { padding: 5px 12px; }
 .primary-btn:disabled, .plain-btn:disabled, .small-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.user-list { display: grid; gap: 12px; }
-.user-card { padding: 16px 18px; }
-.user-summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--color-border-light); margin-bottom: 12px; }
-.user-summary-main { flex: 1; min-width: 0; }
-.user-main { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.user-name { font-size: 15px; }
+.user-list { display: flex; flex-direction: column; gap: 6px; }
+.user-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid var(--color-border-light); border-radius: 4px; padding: 8px 12px; font-size: 13px; }
+.user-name { font-size: 14px; }
 .user-meta { font-size: 12px; color: var(--color-text-secondary); }
 .user-meta.credits { color: var(--color-warning); font-weight: 600; }
-.user-dates { margin-top: 6px; font-size: 12px; color: var(--color-text-light); }
+.user-regdate { margin-left: auto; }
+.user-pager { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 0 4px; }
+.pager-info { font-size: 13px; color: var(--color-text-secondary); }
+.btn-plain { border: 1px solid var(--color-border); background: #fff; color: var(--color-text-secondary); border-radius: 4px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
 .admin-section + .admin-section { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--color-border-light); }
 .section-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
 .role-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 5px 0; }
@@ -554,6 +556,5 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .new-forum-form .small-input { width: 200px; }
 .small-btn.danger { color: var(--color-danger); border-color: var(--color-danger); }
 .tree-meta { font-size: 12px; color: var(--color-text-light); }
-.load-more { text-align: center; padding: 16px 0 4px; }
 @media (max-width: 860px) { .admin-layout { flex-direction: column; } .admin-sidebar { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .side-group + .side-group { margin-top: 0; padding-top: 0; border-top: none; } }
 </style>
