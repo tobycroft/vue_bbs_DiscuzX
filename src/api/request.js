@@ -1,6 +1,18 @@
 import axios from 'axios'
+import { reactive } from 'vue'
 import router from '@/router'
 import { useUserStore } from '@/stores/user'
+
+// 页面性能：最近一次接口响应的处理时间与 SQL 执行时间（秒），供页脚展示。
+export const pagePerf = reactive({ processTime: 0, sqlTime: 0 })
+
+function capturePerf(response) {
+  const h = response.headers || {}
+  const process = Number(h['x-process-time'])
+  const sql = Number(h['x-sql-time'])
+  if (Number.isFinite(process)) pagePerf.processTime = process
+  if (Number.isFinite(sql)) pagePerf.sqlTime = sql
+}
 
 /**
  * 统一请求封装。
@@ -23,6 +35,7 @@ request.interceptors.request.use((config) => {
 
 request.interceptors.response.use(
   (response) => {
+    capturePerf(response)
     const body = response.data
     // 非 RET 包装（如验证码图片流）直接透传
     if (body === null || typeof body !== 'object' || !('code' in body)) {
@@ -43,6 +56,7 @@ request.interceptors.response.use(
     return Promise.reject(new ApiError(body.code, body.echo || body.data || '请求失败'))
   },
   (error) => {
+    if (error.response) capturePerf(error.response)
     const msg = error.response?.data?.echo || error.message || '网络异常'
     return Promise.reject(new ApiError(error.response?.status ?? -1, msg))
   },
