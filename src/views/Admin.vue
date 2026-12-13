@@ -156,7 +156,7 @@
 
         <section v-show="activePanel === 'audit'" class="card settings-card">
           <div class="settings-head"><h3>新帖审核</h3><span class="settings-tip">开启后普通用户新帖需管理员审核。</span></div>
-          <div v-for="row in forumAuditList" :key="row.fid" class="switch-row"><span>{{ row.name }}</span><button class="small-btn" type="button" @click="toggleForumAudit(row)">{{ row.audit_new_threads ? '已开启，点击关闭' : '未开启，点击开启' }}</button></div>
+          <div v-for="row in forumAuditList" :key="row.fid" class="switch-row"><span>{{ row.name }}</span><button class="small-btn" :class="row.audit_new_threads ? 'audit-on' : 'audit-off'" type="button" @click="toggleForumAudit(row)">{{ row.audit_new_threads ? '已开启，点击关闭' : '未开启，点击开启' }}</button></div>
         </section>
 
         <section v-show="activePanel === 'threads'" class="card settings-card">
@@ -464,6 +464,8 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .plain-btn, .small-btn { border: 1px solid var(--color-border); background: #fff; color: var(--color-text-secondary); border-radius: 4px; font-size: 12px; cursor: pointer; }
 .plain-btn { padding: 7px 16px; }
 .small-btn { padding: 5px 12px; }
+.audit-on { background: var(--color-success); border-color: var(--color-success); color: #fff; }
+.audit-off { background: #f2f3f5; border-color: var(--color-border); color: var(--color-text-secondary); }
 .primary-btn:disabled, .plain-btn:disabled, .small-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .user-list { display: grid; gap: 12px; }
 .user-card { padding: 16px 18px; }
