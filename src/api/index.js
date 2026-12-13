@@ -208,14 +208,6 @@ const normalizeThreadRow = (raw = {}) => ({
   hot: toNum(raw.views) >= 10000 || toNum(raw.likes) >= 50,
 })
 
-// 兜底：正文里若仍有 aoss://bucket/md5（后端签发失败或旧接口未转换），
-// 浏览器不认识该协议会裂图，这里改写成可直接访问的永久地址，绝不把 aoss:// 交给 v-html。
-const repairAossRef = (html) =>
-  toStr(html).replace(
-    /aoss:\/\/([A-Za-z0-9_-]+)\/([0-9a-fA-F]{32})/gi,
-    (_, bucket, md5) => `https://image.tuuz.cc:433/attachment/${bucket}/${md5}`
-  )
-
 const normalizeThreadDetail = (data = {}) => {
   const t = data.thread || {}
   const posts = (data.posts || []).map((p, i) => {
@@ -225,7 +217,7 @@ const normalizeThreadDetail = (data = {}) => {
       pid: toNum(p.pid, i + 1),
       floor: toNum(p.position, i + 1),
       time: toStr(p.dateline),
-      contentHtml: repairAossRef(p.content_html || p.contentHtml),
+      contentHtml: toStr(p.content_html || p.contentHtml),
       support: toNum(p.likes),
       oppose: 0,
       likes: toNum(p.likes),
