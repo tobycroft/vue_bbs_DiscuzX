@@ -14,6 +14,8 @@ const { toast } = useToast()
 const checking = ref(true)
 const error = ref('')
 const scope = ref(null)
+const activePanel = ref('reports')
+const isAdmin = computed(() => !!scope.value?.is_admin)
 const rows = ref([])
 const loading = ref(false)
 const handling = ref({})
@@ -36,7 +38,7 @@ const forumNames = computed(() => {
 const scopeText = computed(() => {
   const s = scope.value
   if (!s) return ''
-  if (s.is_admin) return '管理员：可查看并处置全站举报；角色分配请在「管理后台」操作。'
+  if (s.is_admin) return '管理员：可查看并处置全站举报；仅管理员可开关新帖审核，角色分配请在「管理后台」操作。'
   if (s.is_super_moderator) return '超级版主：可管理全站帖子事务与举报，不能分配版块管理角色。'
   const names = (s.moderator_fids || []).map((fid) => forumNames.value[fid] || `版块 ${fid}`)
   return names.length ? `版主：仅可管理 ${names.join('、')} 的举报。` : '版主：暂无可管理的版块。'
@@ -52,7 +54,10 @@ async function checkScope() {
   }
   try {
     scope.value = await api.moderation.scope()
-    await Promise.all([loadReports(), loadAuditSettings(), loadThreads()])
+    const tasks = [loadReports(), loadThreads()]
+    // 新帖审核开关仅管理员可查看与操作，非管理员不必请求该接口。
+    if (isAdmin.value) tasks.push(loadAuditSettings())
+    await Promise.all(tasks)
   } catch (e) {
     error.value = e?.message || '没有内容管理权限'
   } finally {
@@ -82,7 +87,7 @@ async function loadAuditSettings() {
 }
 
 async function toggleForumAudit(row) {
-  if (auditSaving.value[row.fid]) return
+  if (!isAdmin.value || auditSaving.value[row.fid]) return
   auditSaving.value[row.fid] = true
   try {
     const data = await api.moderation.updateForumAudit(row.fid, !row.audit_new_threads)
@@ -181,9 +186,17 @@ onMounted(() => {
       <RouterLink to="/">返回论坛首页</RouterLink>
     </div>
 
-    <div v-else>
-      <div class="card report-panel">
-      <div class="panel-head">
+    <div v-else class="mod-layout">
+      <aside class="card mod-sidebar">
+        <div class="side-title">内容管理</div>
+        <button type="button" class="side-item" :class="{ active: activePanel === 'reports' }" @click="activePanel = 'reports'">帖子举报</button>
+        <button type="button" class="side-item" :class="{ active: activePanel === 'threads' }" @click="activePanel = 'threads'">帖子审核与权限</button>
+        <button v-if="isAdmin" type="button" class="side-item" :class="{ active: activePanel === 'audit' }" @click="activePanel = 'audit'">新帖审核</button>
+      </aside>
+
+      <main class="mod-main">
+        <section v-show="activePanel === 'reports'" class="card report-panel">
+        <div class="panel-head">
         <div>
           <h3>帖子举报</h3>
           <span class="panel-tip">只显示您有权管理的版块；管理员与超级版主可查看全站举报。</span>
@@ -215,9 +228,9 @@ onMounted(() => {
           </div>
         </div>
       </div>
-      </div>
+        </section>
 
-      <div class="card audit-panel">
+        <section v-if="isAdmin" v-show="activePanel === 'audit'" class="card audit-panel">
         <div class="panel-head">
           <div>
             <h3>新帖审核</h3>
@@ -234,9 +247,9 @@ onMounted(() => {
             </button>
           </div>
         </div>
-      </div>
+        </section>
 
-      <div class="card thread-panel">
+        <section v-show="activePanel === 'threads'" class="card thread-panel">
         <div class="panel-head">
           <div>
             <h3>帖子审核与权限</h3>
@@ -266,7 +279,8 @@ onMounted(() => {
             </div>
           </div>
         </div>
-      </div>
+        </section>
+      </main>
     </div>
   </div>
 </template>
@@ -278,7 +292,13 @@ onMounted(() => {
 .mod-tip, .panel-tip { color: var(--color-text-secondary); font-size: 13px; margin: 0; }
 .permission-card, .loading-card { padding: 24px; text-align: center; }
 .permission-card h3 { margin: 0 0 8px; }
-.report-panel { margin-top: 14px; padding: 16px 18px; }
+.mod-layout { display: flex; gap: 14px; align-items: flex-start; }
+.mod-sidebar { width: 200px; flex-shrink: 0; padding: 12px 0; position: sticky; top: 16px; }
+.mod-main { flex: 1; min-width: 0; }
+.side-title { padding: 4px 16px; font-size: 12px; font-weight: 600; color: var(--color-text-light); }
+.side-item { display: block; width: 100%; text-align: left; border: none; border-left: 3px solid transparent; background: none; padding: 9px 16px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; }
+.side-item:hover, .side-item.active { color: var(--color-primary); background: var(--color-primary-light); border-left-color: var(--color-primary); }
+.report-panel { padding: 16px 18px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .panel-head h3 { margin: 0 0 4px; font-size: 16px; }
 .empty { padding: 32px; text-align: center; color: var(--color-text-light); }
@@ -311,4 +331,13 @@ onMounted(() => {
 .fid-select { border: 1px solid var(--color-border); border-radius: 4px; padding: 5px 8px; font-size: 12px; background: #fff; color: var(--color-text-secondary); }
 .small-btn.audit-on { background: var(--color-success); border-color: var(--color-success); color: #fff; }
 .small-btn.audit-off { background: #f2f3f5; border-color: var(--color-border); color: var(--color-text-secondary); }
+
+@media (max-width: 860px) {
+  .mod-layout { flex-direction: column; }
+  .mod-sidebar { width: 100%; position: static; display: flex; flex-wrap: wrap; padding: 8px; }
+  .side-title { width: 100%; }
+  .side-item { width: auto; border-left: none; border-bottom: 2px solid transparent; }
+  .side-item:hover, .side-item.active { border-left-color: transparent; border-bottom-color: var(--color-primary); }
+  .audit-panel, .thread-panel { margin-top: 14px; }
+}
 </style>

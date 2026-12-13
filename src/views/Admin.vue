@@ -68,6 +68,25 @@
           </form>
         </section>
 
+        <section v-show="activePanel === 'collector'" class="card settings-card">
+          <div class="settings-head"><h3>采集器配置</h3><span class="settings-tip">控制采集器写入接口；令牌不回显明文。</span></div>
+          <form class="settings-form" @submit.prevent="saveCollectorSettings">
+            <div class="settings-row">
+              <span class="row-label">写入状态</span>
+              <div class="logo-tools">
+                <label class="inline-check"><input v-model="collectorForm.enabled" type="checkbox" /> 允许采集器写入论坛</label>
+                <span class="section-hint">{{ collectorForm.token_configured ? '当前已配置令牌' : '当前未配置令牌，写入会被拒绝' }}</span>
+              </div>
+            </div>
+            <label class="settings-row"><span class="row-label">共享令牌</span><input v-model.trim="collectorForm.token" class="wide-input" type="password" maxlength="128" autocomplete="new-password" placeholder="留空保持当前令牌；新令牌需 8~128 字符" /></label>
+            <div class="settings-row">
+              <span class="row-label">清除令牌</span>
+              <label class="inline-check"><input v-model="collectorForm.clear_token" type="checkbox" /> 清空后台令牌（部署环境也未配置时采集器将被拒绝）</label>
+            </div>
+            <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="collectorSaving">{{ collectorSaving ? '保存中…' : '保存采集器配置' }}</button></div>
+          </form>
+        </section>
+
         <section v-show="activePanel === 'users'">
           <form class="card search-card" @submit.prevent="searchUsers">
             <input v-model.trim="searchQuery" class="search-input" type="search" placeholder="输入用户名或邮箱搜索用户" />
@@ -202,7 +221,7 @@ import Modal from '@/components/common/Modal.vue'
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
 const menuGroups = [
-  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板数量' }] },
+  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板数量' }, { key: 'collector', label: '采集器配置' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
 ]
@@ -233,6 +252,8 @@ const dashboardFields = [
 const defaultDashboardSettings = () => ({ dashboard_image_count: 12, dashboard_latest_threads_count: 12, dashboard_latest_replies_count: 12, dashboard_hot_topics_count: 12 })
 const dashboardForm = reactive(defaultDashboardSettings())
 const settingsSaving = ref(false)
+const collectorForm = reactive({ enabled: true, token: '', token_configured: false, clear_token: false })
+const collectorSaving = ref(false)
 const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '' })
 const siteSaving = ref(false)
 const logoUploading = ref(false)
@@ -348,6 +369,30 @@ async function saveDashboardSettings() {
   settingsSaving.value = true
   try { const payload = {}; for (const item of dashboardFields) { const n = Number(dashboardForm[item.key]); if (!Number.isInteger(n) || n < 1 || n > 50) { toast(item.label + '需为 1 到 50', 'warning'); return } payload[item.key] = n } const data = await api.admin.updateDashboardSettings(payload); Object.assign(dashboardForm, defaultDashboardSettings(), data || {}); toast('看板配置已保存', 'success') } catch (e) { handleError(e, '看板配置保存失败') } finally { settingsSaving.value = false }
 }
+async function loadCollectorSettings() {
+  try {
+    const data = await api.admin.collectorSettings()
+    collectorForm.enabled = data?.enabled !== false
+    collectorForm.token_configured = !!data?.token_configured
+    collectorForm.token = ''
+    collectorForm.clear_token = false
+  } catch (e) { handleError(e, '采集器配置加载失败') }
+}
+async function saveCollectorSettings() {
+  collectorSaving.value = true
+  try {
+    const data = await api.admin.updateCollectorSettings({
+      enabled: collectorForm.enabled,
+      token: collectorForm.token,
+      clear_token: collectorForm.clear_token,
+    })
+    collectorForm.enabled = data?.enabled !== false
+    collectorForm.token_configured = !!data?.token_configured
+    collectorForm.token = ''
+    collectorForm.clear_token = false
+    toast('采集器配置已保存', 'success')
+  } catch (e) { handleError(e, '采集器配置保存失败') } finally { collectorSaving.value = false }
+}
 async function loadForumLevels() {
   levelLoading.value = true
   try { const data = await api.admin.forumLevels(); forumLevels.value = (data?.list || []).map((row) => ({ ...row, view_scope: Number(row.view_scope) || 0, view_level: Number(row.view_level) || 1, post_level: Number(row.post_level) || 1, reply_level: Number(row.reply_level) || 1 })) } catch (e) { handleError(e, '等级门槛加载失败') } finally { levelLoading.value = false }
@@ -449,7 +494,7 @@ async function checkAdmin() {
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
   await loadUsers()
   if (authError.value) return
-  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadForumTree(), loadLoginRecords()])
+  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadCollectorSettings(), loadForumTree(), loadLoginRecords()])
   checking.value = false
 }
 function retry() { checkAdmin() }
@@ -481,6 +526,7 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .admin-head h2 { margin: 0 0 6px; font-size: 18px; }
 .admin-tip { margin: 0; font-size: 13px; color: var(--color-text-secondary); }
 .permission-card, .loading-card { padding: 28px 20px; text-align: center; }
+.inline-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; }
 .permission-card h3 { margin: 0 0 10px; font-size: 16px; }
 .permission-card p { margin: 0 0 14px; font-size: 13px; color: var(--color-text-secondary); }
 .text-link { color: var(--color-primary); font-size: 13px; }
