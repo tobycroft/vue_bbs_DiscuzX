@@ -4,7 +4,12 @@ import { RouterLink } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
 
 const siteStore = useSiteStore()
-const forumSections = computed(() => siteStore.forumTree)
+const forumSections = computed(() => siteStore.forumTree.map((section) => ({
+  ...section,
+  forums: (section.forums || [])
+    .filter((forum) => forum.canAccess !== false)
+    .map((forum) => ({ ...forum, subForums: (forum.subForums || []).filter((sub) => sub.canAccess !== false) })),
+})))
 </script>
 
 <template>

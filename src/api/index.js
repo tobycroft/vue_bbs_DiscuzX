@@ -135,8 +135,8 @@ const admin = {
   forumStatus: () => request.get('/admin/forum-status'),
   updateForumStatus: (closed) => request.put('/admin/forum-status', { closed }),
   forumLevels: () => request.get('/admin/forum-levels'),
-  updateForumLevels: (fid, viewLevel, postLevel, replyLevel) =>
-    request.put('/admin/forum-levels', { fid, view_level: viewLevel, post_level: postLevel, reply_level: replyLevel }),
+  updateForumLevels: (fid, viewScope, viewLevel, postLevel, replyLevel) =>
+    request.put('/admin/forum-levels', { fid, view_scope: viewScope, view_level: viewLevel, post_level: postLevel, reply_level: replyLevel }),
   forumTree: () => request.get('/admin/forum-tree'),
   updateForumTree: (list) => request.put('/admin/forum-tree', { list }),
   createForum: (payload) => request.post('/admin/forums', payload),
@@ -199,6 +199,7 @@ function normalizeForum(raw = {}) {
     todayPosts: toNum(raw.today_posts ?? raw.todayPosts),
     moderators: toStr(raw.moderators).split(/[,，;；、\n]/).map((s) => s.trim()).filter(Boolean),
     isContainer: !!(raw.is_container ?? raw.isContainer),
+    viewScope: toNum(raw.view_scope, 0),
     viewLevel: toNum(raw.view_level, 1),
     postLevel: toNum(raw.post_level, 1),
     replyLevel: toNum(raw.reply_level, 1),

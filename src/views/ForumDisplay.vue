@@ -94,6 +94,7 @@ async function loadForum() {
       forumLevelDenied.value = {
         viewLevel: Number(e?.data?.view_level) || 0,
         userLevel: Number(e?.data?.user_level) || 0,
+        message: e?.message || '',
       }
     } else {
       forumError.value = e?.message || '版块信息加载失败'
@@ -185,7 +186,7 @@ reload()
 
   <div class="forum-display container" v-else-if="forumLevelDenied">
     <div class="card not-found">
-      <p>该版块需要 {{ forumLevelDenied.viewLevel }} 级用户才能访问。</p>
+      <p>{{ forumLevelDenied.message || ('该版块需要 ' + forumLevelDenied.viewLevel + ' 级用户才能访问。') }}</p>
       <p class="level-denied-tip">您当前为 {{ forumLevelDenied.userLevel || 0 }} 级，每 100 积分升 1 级。</p>
       <RouterLink to="/" class="back-home">返回首页</RouterLink>
     </div>
