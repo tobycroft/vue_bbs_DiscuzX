@@ -3,12 +3,12 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
+import api from '@/api'
 import Avatar from '@/components/common/Avatar.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
 const siteStore = useSiteStore()
-const isLogin = userStore.isLogin
 const keyword = ref('')
 
 function doSearch() {
@@ -17,6 +17,11 @@ function doSearch() {
 }
 
 async function doLogout() {
+  try {
+    await api.auth.logout()
+  } catch {
+    // 服务端登出失败也要清理本地登录态
+  }
   userStore.logout()
   router.push('/')
 }
@@ -40,7 +45,7 @@ async function doLogout() {
           <button type="submit" class="search-btn">搜索</button>
         </form>
 
-        <div class="user-area" v-if="!isLogin">
+        <div class="user-area" v-if="!userStore.isLogin">
           <router-link :to="{ name: 'Login' }" class="link-login">登录</router-link>
           <router-link :to="{ name: 'Register' }" class="link-register">注册</router-link>
         </div>
@@ -49,6 +54,7 @@ async function doLogout() {
             <Avatar :url="userStore.avatarUrl" :name="userStore.username" size="sm" />
             <span class="username">{{ userStore.username }}</span>
           </router-link>
+          <router-link v-if="userStore.isAdmin" :to="{ name: 'Admin' }" class="admin-link">管理后台</router-link>
           <router-link :to="{ name: 'Notifications' }" class="icon-msg" title="通知">
             🔔
             <span v-if="userStore.unreadNotify > 0" class="msg-badge">{{ userStore.unreadNotify > 99 ? '99+' : userStore.unreadNotify }}</span>
@@ -164,6 +170,19 @@ async function doLogout() {
 .link-register:hover {
   background: var(--color-primary-dark);
   color: #fff;
+}
+
+.admin-link {
+  color: #fff;
+  background: var(--color-primary-dark);
+  padding: 5px 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.admin-link:hover {
+  color: #fff;
+  background: var(--color-primary);
 }
 
 .user-area.logged {

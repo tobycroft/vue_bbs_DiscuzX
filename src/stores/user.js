@@ -24,6 +24,7 @@ export const useUserStore = defineStore('user', {
   },
   getters: {
     isLogin: (s) => !!(s.uid && s.token),
+    isAdmin: (s) => !!s.profile?.is_admin,
     username: (s) => s.profile?.username || '',
     avatarUrl: (s) => s.profile?.avatar_url || '',
   },
