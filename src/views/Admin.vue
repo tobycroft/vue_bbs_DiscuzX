@@ -78,15 +78,19 @@
           <div v-else class="user-list">
             <div v-for="u in users" :key="u.uid" class="card user-card">
               <div class="user-summary">
-                <div class="user-main">
-                  <strong class="user-name">{{ u.username || '未命名用户' }}</strong>
-                  <span class="user-meta">UID {{ u.uid }}</span>
-                  <span class="user-meta">{{ u.group_name || '会员' }}</span>
-                  <span class="user-meta credits">积分 {{ u.credits || 0 }}</span>
-                  <span class="user-meta">等级 LV{{ levelOf(u) }}</span>
+                <div class="user-summary-main">
+                  <div class="user-main">
+                    <strong class="user-name">{{ u.username || '未命名用户' }}</strong>
+                    <span class="user-meta">UID {{ u.uid }}</span>
+                    <span class="user-meta">{{ u.group_name || '会员' }}</span>
+                    <span class="user-meta credits">积分 {{ u.credits || 0 }}</span>
+                    <span class="user-meta">等级 LV{{ levelOf(u) }}</span>
+                  </div>
+                  <div class="user-dates">注册 {{ formatDate(u.regdate) }} · 最近访问 {{ formatDate(u.lastvisit) }}</div>
                 </div>
-                <div class="user-dates">注册 {{ formatDate(u.regdate) }} · 最近访问 {{ formatDate(u.lastvisit) }}</div>
+                <button class="small-btn" type="button" @click="toggleUserEdit(u.uid)">{{ editingUids[u.uid] ? '收起修改' : '修改权限' }}</button>
               </div>
+              <template v-if="editingUids[u.uid]">
               <div class="admin-section">
                 <div class="section-title">角色与等级</div>
                 <div v-if="u.roleLoading" class="section-hint">角色加载中…</div>
@@ -118,6 +122,7 @@
                   <button class="small-btn" type="button" :disabled="busyUids[u.uid]" @click="adjustCredits(u)">调整积分</button>
                 </div>
               </div>
+              </template>
             </div>
           </div>
           <div v-if="hasMore" class="load-more"><button class="plain-btn" type="button" :disabled="listLoading" @click="loadMoreUsers">加载更多用户</button></div>
@@ -210,6 +215,8 @@ const users = ref([])
 const listLoading = ref(false)
 const hasMore = ref(false)
 const beforeUid = ref(0)
+const beforeRegdate = ref('')
+const editingUids = reactive({})
 const moderatorFids = reactive({})
 const creditForms = reactive({})
 const busyUids = reactive({})
@@ -265,19 +272,21 @@ async function loadUserRoles(user) {
   try { user.roles = (await api.admin.roles(user.uid)) || [] } catch (e) { user.roles = []; handleError(e, '角色列表加载失败') } finally { user.roleLoading = false }
 }
 async function loadUsers(reset = true) {
-  if (reset) beforeUid.value = 0
+  if (reset) { beforeUid.value = 0; beforeRegdate.value = '' }
   listLoading.value = true
   try {
-    const data = await api.admin.users({ q: searchQuery.value.trim(), before_uid: beforeUid.value, limit: pageSize })
+    const data = await api.admin.users({ q: searchQuery.value.trim(), before_uid: beforeUid.value, before_regdate: beforeRegdate.value, limit: pageSize })
     const list = data?.list || []
     list.forEach((u) => { u.roles = []; u.roleLoading = false; moderatorFids[u.uid] = 0; ensureCreditForm(u.uid) })
     users.value = reset ? list : [...users.value, ...list]
     hasMore.value = !!data?.has_more
     const last = users.value[users.value.length - 1]
     beforeUid.value = hasMore.value && last ? Number(last.uid) || 0 : 0
+    beforeRegdate.value = hasMore.value && last ? last.regdate || '' : ''
     await Promise.all(users.value.map(loadUserRoles))
   } catch (e) { if (reset) users.value = []; hasMore.value = false; handleError(e, '用户列表加载失败') } finally { listLoading.value = false }
 }
+function toggleUserEdit(uid) { editingUids[uid] = !editingUids[uid] }
 function onLogoError(event) { event.target.style.display = 'none' }
 async function uploadSiteLogo(event) {
   const input = event.target
@@ -512,7 +521,8 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .primary-btn:disabled, .plain-btn:disabled, .small-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .user-list { display: grid; gap: 12px; }
 .user-card { padding: 16px 18px; }
-.user-summary { padding-bottom: 12px; border-bottom: 1px dashed var(--color-border-light); margin-bottom: 12px; }
+.user-summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--color-border-light); margin-bottom: 12px; }
+.user-summary-main { flex: 1; min-width: 0; }
 .user-main { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .user-name { font-size: 15px; }
 .user-meta { font-size: 12px; color: var(--color-text-secondary); }
