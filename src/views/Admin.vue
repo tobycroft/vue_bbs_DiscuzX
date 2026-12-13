@@ -43,13 +43,14 @@
       <div class="card settings-card">
         <div class="settings-head">
           <h3>论坛开关</h3>
-          <span class="settings-tip">关闭后普通用户无法访问论坛，仅管理员可登录并继续管理。</span>
+          <span class="settings-tip">关闭后普通用户无法访问论坛，仅管理员可登录并继续管理；开关操作仅超级管理员可用。</span>
         </div>
         <div class="forum-status-row">
           <span class="forum-status-label">当前状态：<strong :class="forumClosed ? 'status-closed' : 'status-open'">{{ forumClosed ? '已关闭' : '开放中' }}</strong></span>
-          <button class="primary-btn" type="button" :disabled="forumStatusSaving" @click="setForumClosed(!forumClosed)">
+          <button v-if="userStore.isSuperAdmin" class="primary-btn" type="button" :disabled="forumStatusSaving" @click="setForumClosed(!forumClosed)">
             {{ forumStatusSaving ? '处理中…' : forumClosed ? '开启论坛' : '关闭论坛' }}
           </button>
+          <span v-else class="section-hint">仅超级管理员可切换论坛开关</span>
         </div>
       </div>
 
@@ -143,7 +144,7 @@
                 <span v-else class="section-hint">未分配</span>
               </div>
 
-              <div v-for="item in globalRoles" :key="item.role" class="role-row">
+              <div v-for="item in globalRoles" :key="item.role" v-show="canManageRole(item.role)" class="role-row">
                 <span class="role-label">{{ item.label }}</span>
                 <template v-if="hasRole(u, item.role)">
                   <span class="role-tag active">已拥有</span>
@@ -205,7 +206,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 const pageSize = 30
 const globalRoles = [
   { role: 'super_moderator', label: '超级版主' },
-  { role: 'admin', label: '管理员' },
+  { role: 'admin', label: '管理员', superAdminOnly: true },
 ]
 
 const siteStore = useSiteStore()
@@ -277,6 +278,11 @@ function moderatorRoles(user) {
 
 function hasRole(user, role, fid = 0) {
   return (user.roles || []).some((r) => r.role === role && (Number(r.fid) || 0) === fid)
+}
+
+function canManageRole(role) {
+  const item = globalRoles.find((r) => r.role === role)
+  return !item?.superAdminOnly || userStore.isSuperAdmin
 }
 
 function friendlyError(error, fallback) {
@@ -495,6 +501,10 @@ function loadMoreUsers() {
 }
 
 async function assignRole(user, role, fid = 0) {
+  if (!canManageRole(role)) {
+    toast('只有超级管理员可以分配管理员', 'warning')
+    return
+  }
   const fidValue = role === 'moderator' ? Number(fid) || 0 : 0
   if (role === 'moderator' && !fidValue) {
     toast('请先选择版块', 'warning')
@@ -513,6 +523,10 @@ async function assignRole(user, role, fid = 0) {
 }
 
 async function revokeRole(user, role, fid = 0) {
+  if (!canManageRole(role)) {
+    toast('只有超级管理员可以撤销管理员', 'warning')
+    return
+  }
   const fidValue = role === 'moderator' ? Number(fid) || 0 : 0
   busyUids[user.uid] = true
   try {
