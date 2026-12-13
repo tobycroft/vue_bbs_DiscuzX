@@ -29,6 +29,8 @@ const permission = ref({
   can_edit: false,
   can_moderate: false,
   can_post: false,
+  can_move: false,
+  movable_forums: [],
   post_level: 1,
   reply_level: 1,
   user_level: 0,
@@ -38,6 +40,9 @@ const reportTarget = reactive({ tid: 0, pid: 0 })
 const likeState = reactive({ liked: false, count: 0 })
 
 const editVisible = ref(false)
+const moveVisible = ref(false)
+const moveSaving = ref(false)
+const moveForm = reactive({ fid: 0, all: false })
 const editSaving = ref(false)
 const editForm = reactive({ title: '', contentHtml: '' })
 
@@ -107,13 +112,15 @@ async function loadThreadMeta() {
     permission.value = {
       can_edit: !!p?.can_edit,
       can_moderate: !!p?.can_moderate,
+      can_move: !!p?.can_move,
+      movable_forums: p?.movable_forums || [],
       can_post: p?.can_post !== false,
       post_level: Number(p?.post_level) || 1,
       reply_level: Number(p?.reply_level) || 1,
       user_level: Number(p?.user_level) || 0,
     }
   } catch {
-    permission.value = { can_edit: false, can_moderate: false, can_post: false, post_level: 1, reply_level: 1, user_level: 0 }
+    permission.value = { can_edit: false, can_moderate: false, can_move: false, movable_forums: [], can_post: false, post_level: 1, reply_level: 1, user_level: 0 }
   }
   if (!userStore.isLogin) {
     likeState.liked = false
@@ -175,6 +182,33 @@ function openEdit(post) {
   editForm.title = data.value.info.title || ''
   editForm.contentHtml = post.contentHtml || ''
   editVisible.value = true
+}
+
+function openMoveDialog(all = false) {
+  moveForm.fid = Number(permission.value.movable_forums[0]?.fid) || 0
+  moveForm.all = all
+  moveVisible.value = true
+}
+
+async function submitMove() {
+  if (!moveForm.fid) { toast('请选择目标板块', 'warning'); return }
+  if (moveForm.fid === Number(data.value?.info?.fid)) { toast('主题已在目标板块', 'warning'); return }
+  moveSaving.value = true
+  try {
+    if (moveForm.all) {
+      await api.thread.moveForum(Number(data.value?.info?.fid), moveForm.fid)
+      toast('本版块全部帖子已移动', 'success')
+    } else {
+      await api.thread.move(tid.value, moveForm.fid)
+      toast('主题已移动', 'success')
+    }
+    moveVisible.value = false
+    await load()
+  } catch (e) {
+    toast(e?.message || '移动失败', 'error')
+  } finally {
+    moveSaving.value = false
+  }
 }
 
 async function submitEdit() {
@@ -373,6 +407,18 @@ load()
                 class="post-act link-btn"
                 @click="openEdit(post)"
               >编辑</button>
+              <button
+                v-if="post.floor === 1 && permission.can_move"
+                type="button"
+                class="post-act link-btn"
+                @click="openMoveDialog(false)"
+              >移动板块</button>
+              <button
+                v-if="post.floor === 1 && permission.can_move"
+                type="button"
+                class="post-act link-btn"
+                @click="openMoveDialog(true)"
+              >移动本版全部帖子</button>
               <span v-if="post.locked" class="post-locked">🔒 已锁定</span>
             </div>
           </div>
@@ -413,6 +459,21 @@ load()
     </div>
 
     <ReportDialog v-model:visible="reportVisible" :tid="reportTarget.tid" :pid="reportTarget.pid" />
+
+    <Modal v-model:visible="moveVisible" :title="moveForm.all ? '移动本版全部帖子' : '移动板块'" width="440px">
+      <div class="edit-form">
+        <div class="edit-field">
+          <label class="field-label">目标板块</label>
+          <select v-model.number="moveForm.fid" class="form-input">
+            <option v-for="forum in permission.movable_forums" :key="forum.fid" :value="Number(forum.fid)" :disabled="Number(forum.fid) === Number(data?.info?.fid)">{{ forum.name }}<template v-if="Number(forum.fid) === Number(data?.info?.fid)">（当前板块）</template></option>
+          </select>
+        </div>
+      </div>
+      <template #footer>
+        <button class="btn-plain" type="button" @click="moveVisible = false">取消</button>
+        <button class="btn-primary" type="button" :disabled="moveSaving" @click="submitMove">{{ moveSaving ? '移动中…' : '确认移动' }}</button>
+      </template>
+    </Modal>
 
     <Modal v-model:visible="editVisible" title="编辑主题" width="720px">
       <div class="edit-form">

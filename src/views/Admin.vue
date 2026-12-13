@@ -133,12 +133,33 @@
         </section>
 
         <section v-show="activePanel === 'tree'" class="card settings-card">
-          <div class="settings-head"><h3>板块层级</h3><span class="settings-tip">拖动行到目标板块下即可挂载；点击“独立”取消挂载。</span></div>
+          <div class="settings-head"><h3>板块层级</h3><span class="settings-tip">拖动行到目标板块下即可挂载；点击“独立”取消挂载。子板块默认收起。</span></div>
+          <div class="settings-actions tree-toolbar">
+            <button class="plain-btn" type="button" @click="expandAllTree">全部展开</button>
+            <button class="plain-btn" type="button" @click="collapseAllTree">全部收起</button>
+            <button class="plain-btn" type="button" @click="showNewForum = !showNewForum">{{ showNewForum ? '取消新增' : '新增板块' }}</button>
+          </div>
+          <div v-if="showNewForum" class="settings-grid new-forum-form">
+            <input v-model.trim="newForum.name" class="small-input" type="text" placeholder="板块名称" />
+            <select v-model.number="newForum.group_id" class="fid-select">
+              <option v-for="g in forumGroups" :key="g.group_id" :value="g.group_id">{{ g.name }}</option>
+            </select>
+            <select v-model.number="newForum.parent_fid" class="fid-select">
+              <option :value="0">作为独立板块</option>
+              <option v-for="row in forumRows" :key="row.fid" :value="row.fid">{{ row.name }}</option>
+            </select>
+            <button class="primary-btn" type="button" :disabled="forumCreating" @click="createForum">{{ forumCreating ? '新增中…' : '确认新增' }}</button>
+          </div>
           <div class="tree-table">
-            <div v-for="row in forumRows" :key="row.fid" class="tree-row" :class="{ 'drag-over': dragOverFid === row.fid }" draggable="true" @dragstart="onDragStart(row)" @dragover.prevent="dragOverFid = row.fid" @dragleave="dragOverFid = 0" @drop.prevent="onDrop(row)" @dragend="dragOverFid = 0">
-              <span class="tree-name" :style="{ paddingLeft: row.depth * 20 + 'px' }">{{ row.name }}</span>
+            <div v-for="row in visibleForumRows" :key="row.fid" class="tree-row" :class="{ 'drag-over': dragOverFid === row.fid, 'tree-child': row.depth > 0 }" draggable="true" @dragstart="onDragStart(row)" @dragover.prevent="dragOverFid = row.fid" @dragleave="dragOverFid = 0" @drop.prevent="onDrop(row)" @dragend="dragOverFid = 0">
+              <span class="tree-name" :style="{ paddingLeft: row.depth * 22 + 'px' }">
+                <button v-if="row.childCount" class="tree-toggle" type="button" @click.stop="toggleForumCollapse(row)">{{ collapsedFids[row.fid] ? '▸' : '▾' }}</button>
+                <span v-else class="tree-spacer"></span>
+                {{ row.name }}
+              </span>
               <span class="tree-meta">父级：{{ parentName(row.parent_fid) }}</span>
               <button class="small-btn" type="button" @click="makeStandalone(row)">独立</button>
+              <button class="small-btn danger" type="button" @click="removeForum(row)">删除</button>
             </div>
           </div>
           <button class="primary-btn" type="button" :disabled="treeSaving" @click="saveForumTree">{{ treeSaving ? '保存中…' : '保存层级' }}</button>
@@ -213,6 +234,11 @@ const forumRows = ref([])
 const treeSaving = ref(false)
 const dragFid = ref(0)
 const dragOverFid = ref(0)
+const collapsedFids = reactive({})
+const showNewForum = ref(false)
+const forumCreating = ref(false)
+const newForum = reactive({ name: '', group_id: 0, parent_fid: 0 })
+const forumGroups = ref([])
 const loginRecords = ref([])
 
 const forumOptions = computed(() => siteStore.forumTree.flatMap((group) => group.forums.flatMap((forum) => [forum, ...(forum.subForums || [])])))
@@ -325,7 +351,9 @@ async function saveForumLevels() {
 function flattenForumTree(nodes, depth, out) { for (const node of nodes || []) { out.push({ fid: node.fid, name: node.name, parent_fid: Number(node.parent_fid) || 0, group_id: node.group_id, depth }); flattenForumTree(node.children, depth + 1, out) } return out }
 function reorderRows() {
   const byParent = {}
-  for (const row of forumRows.value) { const pid = Number(row.parent_fid) || 0; (byParent[pid] = byParent[pid] || []).push(row) }
+  const childCounts = {}
+  for (const row of forumRows.value) { const pid = Number(row.parent_fid) || 0; if (pid) childCounts[pid] = (childCounts[pid] || 0) + 1; (byParent[pid] = byParent[pid] || []).push(row) }
+  for (const row of forumRows.value) { row.childCount = childCounts[row.fid] || 0; if (row.childCount && collapsedFids[row.fid] === undefined) collapsedFids[row.fid] = true }
   const out = []
   const seen = {}
   const walk = (pid, depth) => { for (const row of byParent[pid] || []) { if (seen[row.fid]) continue; seen[row.fid] = true; row.depth = depth; out.push(row); walk(Number(row.fid), depth + 1) } }
@@ -334,9 +362,52 @@ function reorderRows() {
   forumRows.value = out
 }
 async function loadForumTree() {
-  try { const data = await api.admin.forumTree(); const list = data?.list || []; const flat = []; for (const group of list) flattenForumTree(group.forums, 0, flat); forumRows.value = flat; reorderRows() } catch (e) { handleError(e, '板块层级加载失败') }
+  try {
+    const data = await api.admin.forumTree()
+    const list = data?.list || []
+    forumGroups.value = list.map((g) => ({ group_id: g.group_id, name: g.name }))
+    if (!newForum.group_id && list.length) newForum.group_id = Number(list[0].group_id) || 0
+    const flat = []
+    for (const group of list) flattenForumTree(group.forums, 0, flat)
+    forumRows.value = flat
+    reorderRows()
+  } catch (e) { handleError(e, '板块层级加载失败') }
 }
 function parentName(pid) { const p = forumRows.value.find((r) => Number(r.fid) === Number(pid)); return p ? p.name : '独立板块' }
+const visibleForumRows = computed(() => forumRows.value.filter((row) => {
+  let pid = Number(row.parent_fid) || 0
+  for (let i = 0; i < 100 && pid; i++) {
+    if (collapsedFids[pid]) return false
+    const parent = forumRows.value.find((r) => Number(r.fid) === pid)
+    pid = parent ? Number(parent.parent_fid) || 0 : 0
+  }
+  return true
+}))
+function toggleForumCollapse(row) { collapsedFids[row.fid] = !collapsedFids[row.fid] }
+function expandAllTree() { for (const fid of Object.keys(collapsedFids)) collapsedFids[fid] = false }
+function collapseAllTree() { for (const row of forumRows.value) if (row.childCount) collapsedFids[row.fid] = true }
+async function createForum() {
+  if (!newForum.name.trim()) { toast('请填写板块名称', 'warning'); return }
+  if (!newForum.group_id) { toast('请选择分组', 'warning'); return }
+  forumCreating.value = true
+  try {
+    await api.admin.createForum({ name: newForum.name.trim(), group_id: Number(newForum.group_id), parent_fid: Number(newForum.parent_fid) || 0 })
+    newForum.name = ''
+    showNewForum.value = false
+    await loadForumTree()
+    await siteStore.load(true)
+    toast('板块已新增', 'success')
+  } catch (e) { handleError(e, '板块新增失败') } finally { forumCreating.value = false }
+}
+async function removeForum(row) {
+  if (!window.confirm(`确定删除板块“${row.name}”吗？`)) return
+  try {
+    await api.admin.deleteForum(row.fid)
+    await loadForumTree()
+    await siteStore.load(true)
+    toast('板块已删除', 'success')
+  } catch (e) { handleError(e, '板块删除失败') }
+}
 function isDescendant(targetFid, childFid) { let cur = Number(childFid) || 0; for (let i = 0; i < 100 && cur; i++) { if (cur === Number(targetFid)) return true; const row = forumRows.value.find((r) => Number(r.fid) === cur); cur = row ? Number(row.parent_fid) || 0 : 0 } return false }
 function onDragStart(row) { dragFid.value = row.fid }
 function onDrop(target) {
@@ -463,8 +534,15 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .level-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-row { display: grid; grid-template-columns: 2fr 1fr 1.5fr 1.5fr; }
 .tree-row { border: 1px solid var(--color-border-light); border-radius: 4px; padding: 6px 10px; cursor: grab; }
+.tree-row.tree-child { background: var(--color-bg-light, #fafafa); border-left: 3px solid var(--color-primary-light); }
 .tree-row.drag-over { border-color: var(--color-primary); background: var(--color-primary-light); }
-.tree-name { flex: 1; font-weight: 600; }
+.tree-name { flex: 1; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.tree-toggle { border: none; background: none; color: var(--color-primary); cursor: pointer; font-size: 12px; padding: 0 2px; }
+.tree-spacer { display: inline-block; width: 16px; }
+.tree-toolbar { margin-bottom: 10px; }
+.new-forum-form { margin-bottom: 12px; }
+.new-forum-form .small-input { width: 200px; }
+.small-btn.danger { color: var(--color-danger); border-color: var(--color-danger); }
 .tree-meta { font-size: 12px; color: var(--color-text-light); }
 .load-more { text-align: center; padding: 16px 0 4px; }
 @media (max-width: 860px) { .admin-layout { flex-direction: column; } .admin-sidebar { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .side-group + .side-group { margin-top: 0; padding-top: 0; border-top: none; } }

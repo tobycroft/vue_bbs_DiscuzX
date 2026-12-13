@@ -44,6 +44,8 @@ const thread = {
   // 版主操作
   stick: (tid, level) => request.put(`/thread/${tid}/displayorder`, { level }),
   digest: (tid, level) => request.put(`/thread/${tid}/digest`, { level }),
+  move: (tid, fid) => request.put(`/thread/${tid}/move`, { fid }),
+  moveForum: (fid, targetFid) => request.put(`/thread/forums/${fid}/move-threads`, { fid: targetFid }),
 }
 
 const user = {
@@ -137,6 +139,8 @@ const admin = {
     request.put('/admin/forum-levels', { fid, view_level: viewLevel, post_level: postLevel, reply_level: replyLevel }),
   forumTree: () => request.get('/admin/forum-tree'),
   updateForumTree: (list) => request.put('/admin/forum-tree', { list }),
+  createForum: (payload) => request.post('/admin/forums', payload),
+  deleteForum: (fid) => request.delete(`/admin/forums/${fid}`),
 }
 
 const upload = {
