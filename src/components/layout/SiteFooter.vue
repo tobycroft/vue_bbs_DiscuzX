@@ -1,16 +1,6 @@
-<script setup>
-import { friendLinks } from '../../mock'
-</script>
-
 <template>
   <footer class="site-footer">
     <div class="container">
-      <div class="friend-links">
-        <span class="fl-label">友情链接：</span>
-        <a v-for="link in friendLinks" :key="link.name" :href="link.url" target="_blank" rel="noopener">
-          {{ link.name }}
-        </a>
-      </div>
       <div class="copyright">
         <p>Copyright © 2001-2026 DiscuzX 社区. All Rights Reserved.</p>
         <p class="powered">
@@ -31,26 +21,6 @@ import { friendLinks } from '../../mock'
   text-align: center;
   color: var(--color-text-secondary);
   font-size: 12px;
-}
-
-.friend-links {
-  margin-bottom: 12px;
-  line-height: 1.8;
-}
-
-.fl-label {
-  color: var(--color-text);
-  margin-right: 4px;
-}
-
-.friend-links a {
-  margin: 0 6px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-
-.friend-links a:hover {
-  color: var(--color-primary);
 }
 
 .copyright p {

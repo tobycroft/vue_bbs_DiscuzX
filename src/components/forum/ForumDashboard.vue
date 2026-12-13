@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 
@@ -10,9 +10,11 @@ const dashboard = ref({
   latestImages: [],
 })
 const loading = ref(true)
+const activeImage = ref(0)
+let carouselTimer = null
 
 const placeholder = `data:image/svg+xml;utf8,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><rect width="200" height="120" fill="#eef1f5"/><text x="100" y="68" font-size="22" fill="#9aa4b2" text-anchor="middle" font-family="sans-serif">图片</text></svg>'
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#eef1f5"/><text x="400" y="265" font-size="36" fill="#9aa4b2" text-anchor="middle" font-family="sans-serif">图片</text></svg>'
 )}`
 
 const formatNum = (value) => Number(value || 0).toLocaleString()
@@ -36,10 +38,32 @@ const panels = computed(() => [
   { key: 'hot', title: '热门主题', icon: '🔥', rows: withMetric(dashboard.value.hotTopics, 'hot') },
 ])
 
+const currentImage = computed(() => dashboard.value.latestImages[activeImage.value] || null)
+
+const goImage = (index) => {
+  const len = dashboard.value.latestImages.length
+  if (!len) return
+  activeImage.value = ((index % len) + len) % len
+}
+
+const nextImage = () => goImage(activeImage.value + 1)
+const prevImage = () => goImage(activeImage.value - 1)
+
+const clearCarousel = () => {
+  if (carouselTimer) clearInterval(carouselTimer)
+  carouselTimer = null
+}
+
+const startCarousel = () => {
+  clearCarousel()
+  carouselTimer = setInterval(nextImage, 4000)
+}
+
 const load = async () => {
   loading.value = true
   try {
     dashboard.value = await api.view.dashboard()
+    goImage(0)
   } catch (error) {
     console.error('看板数据加载失败', error)
   } finally {
@@ -51,7 +75,12 @@ const onImageError = (event) => {
   if (event.target.src !== placeholder) event.target.src = placeholder
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  startCarousel()
+})
+
+onUnmounted(clearCarousel)
 </script>
 
 <template>
@@ -64,20 +93,32 @@ onMounted(load)
         </div>
         <span class="dash-count">{{ dashboard.latestImages.length }} 张</span>
       </div>
-      <div class="dash-body">
+      <div
+        class="dash-body carousel-body"
+        @mouseenter="clearCarousel"
+        @mouseleave="startCarousel"
+      >
         <div v-if="loading" class="dash-loading">加载中…</div>
-        <div v-else-if="!dashboard.latestImages.length" class="dash-loading">暂无最新图片</div>
-        <div v-else class="image-grid">
-          <RouterLink
-            v-for="image in dashboard.latestImages"
-            :key="image.tid"
-            :to="`/thread/${image.tid}`"
-            class="image-item"
-            :title="image.title"
-          >
-            <img :src="image.url" :alt="image.title" loading="lazy" @error="onImageError" />
-            <span class="image-title">{{ image.title }}</span>
+        <div v-else-if="!currentImage" class="dash-loading">暂无最新图片</div>
+        <div v-else class="carousel-stage">
+          <RouterLink :to="`/thread/${currentImage.tid}`" class="carousel-link" :title="currentImage.title">
+            <img :src="currentImage.url" :alt="currentImage.title" @error="onImageError" />
+            <span class="carousel-counter">{{ activeImage + 1 }} / {{ dashboard.latestImages.length }}</span>
+            <span class="carousel-caption">{{ currentImage.title }}</span>
           </RouterLink>
+          <button type="button" class="carousel-arrow prev" aria-label="上一张" @click.stop="prevImage">‹</button>
+          <button type="button" class="carousel-arrow next" aria-label="下一张" @click.stop="nextImage">›</button>
+          <div class="carousel-dots">
+            <button
+              v-for="(image, index) in dashboard.latestImages"
+              :key="image.tid"
+              type="button"
+              class="carousel-dot"
+              :class="{ active: index === activeImage }"
+              :aria-label="`第 ${index + 1} 张`"
+              @click.stop="goImage(index)"
+            />
+          </div>
         </div>
       </div>
     </section>
@@ -245,47 +286,111 @@ onMounted(load)
   font-size: 11px;
 }
 
-.image-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px;
+.carousel-body {
+  display: flex;
 }
 
-.image-item {
+.carousel-stage {
   position: relative;
-  display: block;
-  height: 74px;
-  border-radius: 4px;
+  flex: 1;
+  min-height: 440px;
+  background: #0f172a;
   overflow: hidden;
-  background: #eef1f5;
 }
 
-.image-item img {
+.carousel-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.carousel-link img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.2s;
 }
 
-.image-item:hover img {
-  transform: scale(1.05);
+.carousel-counter {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
 }
 
-.image-title {
+.carousel-caption {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 12px 6px 4px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+  padding: 28px 12px 10px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
   color: #fff;
-  font-size: 11px;
-  line-height: 1.3;
+  font-size: 13px;
+  line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 48px;
+  border: none;
+  background: rgba(0, 0, 0, 0.42);
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.carousel-arrow:hover {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.carousel-arrow.prev {
+  left: 0;
+  border-radius: 0 4px 4px 0;
+}
+
+.carousel-arrow.next {
+  right: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.carousel-dots {
+  position: absolute;
+  bottom: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  max-width: 80%;
+  overflow: hidden;
+}
+
+.carousel-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.carousel-dot.active {
+  background: #fff;
+  transform: scale(1.3);
 }
 
 @media (max-width: 1400px) {
@@ -297,6 +402,10 @@ onMounted(load)
 @media (max-width: 720px) {
   .dashboard-grid {
     grid-template-columns: 1fr;
+  }
+
+  .carousel-stage {
+    min-height: 280px;
   }
 }
 </style>

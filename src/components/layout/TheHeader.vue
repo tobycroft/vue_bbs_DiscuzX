@@ -1,19 +1,13 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { topNav, subNav } from '../../mock'
 import { useUserStore } from '@/stores/user'
 import Avatar from '@/components/common/Avatar.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
 const isLogin = userStore.isLogin
-const quickOpen = ref(false)
 const keyword = ref('')
-
-function toggleQuick() {
-  quickOpen.value = !quickOpen.value
-}
 
 function doSearch() {
   const kw = keyword.value.trim()
@@ -30,23 +24,11 @@ async function doLogout() {
   <header class="site-header">
     <div class="container header-main">
       <div class="logo">
-        <a href="/">
+        <router-link to="/">
           <span class="logo-text">Discuz<span class="logo-x">X</span></span>
           <span class="logo-sub">社区</span>
-        </a>
+        </router-link>
       </div>
-
-      <nav class="main-nav">
-        <a
-          v-for="item in topNav"
-          :key="item.name"
-          :href="item.href"
-          class="nav-item"
-          :class="{ active: item.active }"
-        >
-          {{ item.name }}
-        </a>
-      </nav>
 
       <div class="header-right">
         <form class="search-box" @submit.prevent="doSearch">
@@ -59,7 +41,7 @@ async function doLogout() {
           <router-link :to="{ name: 'Register' }" class="link-register">注册</router-link>
         </div>
         <div class="user-area logged" v-else>
-          <router-link :to="`/space/${userStore.uid}`" class="me-link">
+          <router-link to="/user/center" class="me-link">
             <Avatar :url="userStore.avatarUrl" :name="userStore.username" size="sm" />
             <span class="username">{{ userStore.username }}</span>
           </router-link>
@@ -68,16 +50,6 @@ async function doLogout() {
             <span v-if="userStore.unreadNotify > 0" class="msg-badge">{{ userStore.unreadNotify > 99 ? '99+' : userStore.unreadNotify }}</span>
           </router-link>
           <button class="logout-btn" @click="doLogout">退出</button>
-        </div>
-
-        <div class="quick-nav" @click="toggleQuick">
-          <span class="quick-label">快捷导航</span>
-          <span class="quick-arrow" :class="{ open: quickOpen }">▾</span>
-          <transition name="fade">
-            <div class="quick-dropdown" v-if="quickOpen" @click.stop>
-              <a v-for="item in subNav" :key="item.name" :href="item.href">{{ item.name }}</a>
-            </div>
-          </transition>
         </div>
       </div>
     </div>
@@ -98,6 +70,7 @@ async function doLogout() {
   height: var(--header-height);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 24px;
 }
 
@@ -123,33 +96,6 @@ async function doLogout() {
   color: var(--color-text-secondary);
 }
 
-.main-nav {
-  display: flex;
-  gap: 4px;
-  flex: 1;
-}
-
-.nav-item {
-  padding: 0 14px;
-  height: var(--header-height);
-  display: inline-flex;
-  align-items: center;
-  color: var(--color-text);
-  font-size: 15px;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-}
-
-.nav-item:hover {
-  color: var(--color-primary);
-}
-
-.nav-item.active {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-  font-weight: 600;
-}
-
 .header-right {
   display: flex;
   align-items: center;
@@ -161,7 +107,7 @@ async function doLogout() {
   border: 1px solid var(--color-border);
   border-radius: 4px;
   overflow: hidden;
-  width: 260px;
+  width: 320px;
 }
 
 .search-input {
@@ -213,14 +159,6 @@ async function doLogout() {
   gap: 8px;
 }
 
-.avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-primary), #7fb3ff);
-  display: inline-block;
-}
-
 .username {
   color: var(--color-text);
 }
@@ -262,63 +200,5 @@ async function doLogout() {
 .logout-btn:hover {
   color: var(--color-danger);
   border-color: var(--color-danger);
-}
-
-.quick-nav {
-  position: relative;
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--color-text);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  user-select: none;
-}
-
-.quick-arrow {
-  transition: transform 0.2s;
-  font-size: 10px;
-}
-
-.quick-arrow.open {
-  transform: rotate(180deg);
-}
-
-.quick-dropdown {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  background: #fff;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  min-width: 120px;
-  padding: 4px 0;
-  z-index: 200;
-}
-
-.quick-dropdown a {
-  display: block;
-  padding: 8px 14px;
-  color: var(--color-text);
-  font-size: 13px;
-}
-
-.quick-dropdown a:hover {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 </style>
