@@ -2,10 +2,12 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { useSiteStore } from '@/stores/site'
 import Avatar from '@/components/common/Avatar.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
+const siteStore = useSiteStore()
 const isLogin = userStore.isLogin
 const keyword = ref('')
 
@@ -25,8 +27,10 @@ async function doLogout() {
     <div class="container header-main">
       <div class="logo">
         <router-link to="/">
-          <span class="logo-text">Discuz<span class="logo-x">X</span></span>
-          <span class="logo-sub">社区</span>
+          <img v-if="siteStore.siteLogo" :src="siteStore.siteLogo" :alt="siteStore.siteName" class="logo-img" />
+          <template v-else>
+            <span class="logo-text">{{ siteStore.siteName }}</span>
+          </template>
         </router-link>
       </div>
 
@@ -78,6 +82,13 @@ async function doLogout() {
   display: flex;
   align-items: baseline;
   gap: 4px;
+}
+
+.logo-img {
+  height: 40px;
+  max-width: 220px;
+  object-fit: contain;
+  display: block;
 }
 
 .logo-text {

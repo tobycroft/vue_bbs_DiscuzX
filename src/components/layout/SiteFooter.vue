@@ -1,6 +1,8 @@
 <script setup>
 import { pagePerf } from '@/api/request'
+import { useSiteStore } from '@/stores/site'
 
+const siteStore = useSiteStore()
 const fixed = (value) => Number(value || 0).toFixed(4)
 </script>
 
@@ -8,7 +10,7 @@ const fixed = (value) => Number(value || 0).toFixed(4)
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="copyright">
-        <p>Copyright © 2001-2026 DiscuzX 社区. All Rights Reserved.</p>
+        <p>Copyright © 2001-2026 {{ siteStore.siteName }}. All Rights Reserved.</p>
         <p class="powered">
           Powered by <a href="https://github.com/tobycroft/go_bbs_DiscuzX" target="_blank" rel="noopener">Go DiscuzX</a>
           &nbsp;|&nbsp; <a href="https://github.com/tobycroft/vue_bbs_DiscuzX" target="_blank" rel="noopener">Vue 前端项目</a>

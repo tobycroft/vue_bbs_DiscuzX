@@ -19,6 +19,27 @@
     </div>
 
     <template v-else>
+      <form class="card settings-card" @submit.prevent="saveSiteSettings">
+        <div class="settings-head">
+          <h3>站点设置</h3>
+          <span class="settings-tip">设置站点名称与 Logo 图片地址；Logo 留空则使用文字站点名。</span>
+        </div>
+        <div class="settings-grid">
+          <label class="settings-field">
+            <span>站点名称</span>
+            <input v-model.trim="siteForm.site_name" class="small-input" type="text" maxlength="60" placeholder="DiscuzX 社区" />
+          </label>
+          <label class="settings-field site-logo-field">
+            <span>站点 Logo 地址</span>
+            <input v-model.trim="siteForm.site_logo" class="logo-input" type="text" maxlength="500" placeholder="https://.../logo.png（留空用文字）" />
+          </label>
+          <button class="primary-btn settings-save" type="submit" :disabled="siteSaving">保存站点设置</button>
+        </div>
+        <div v-if="siteForm.site_logo" class="site-logo-preview">
+          <img :src="siteForm.site_logo" alt="Logo 预览" @error="onLogoError" />
+        </div>
+      </form>
+
       <form class="card settings-card" @submit.prevent="saveDashboardSettings">
         <div class="settings-head">
           <h3>看板数量配置</h3>
@@ -180,6 +201,8 @@ const defaultDashboardSettings = () => ({
 })
 const dashboardForm = reactive(defaultDashboardSettings())
 const settingsSaving = ref(false)
+const siteForm = reactive({ site_name: '', site_logo: '' })
+const siteSaving = ref(false)
 
 const forumOptions = computed(() =>
   siteStore.forumTree.flatMap((group) =>
@@ -271,6 +294,42 @@ async function loadUsers(reset = true) {
   }
 }
 
+function onLogoError(event) {
+  event.target.style.display = 'none'
+}
+
+async function loadSiteSettings() {
+  try {
+    const data = await api.admin.siteSettings()
+    siteForm.site_name = data?.site_name || ''
+    siteForm.site_logo = data?.site_logo || ''
+  } catch (e) {
+    toast('站点设置加载失败', 'error')
+  }
+}
+
+async function saveSiteSettings() {
+  if (!siteForm.site_name) {
+    toast('请填写站点名称', 'warning')
+    return
+  }
+  siteSaving.value = true
+  try {
+    const data = await api.admin.updateSiteSettings({
+      site_name: siteForm.site_name,
+      site_logo: siteForm.site_logo,
+    })
+    siteForm.site_name = data?.site_name || siteForm.site_name
+    siteForm.site_logo = data?.site_logo || ''
+    await siteStore.load(true)
+    toast('站点设置已保存', 'success')
+  } catch (e) {
+    handleError(e, '站点设置保存失败')
+  } finally {
+    siteSaving.value = false
+  }
+}
+
 async function loadDashboardSettings() {
   try {
     const data = await api.admin.dashboardSettings()
@@ -313,6 +372,7 @@ async function checkAdmin() {
   }
   await loadUsers(true)
   if (authError.value) return
+  await loadSiteSettings()
   await loadDashboardSettings()
   checking.value = false
 }
@@ -638,6 +698,31 @@ onMounted(() => {
 }
 .settings-field .small-input {
   width: 96px;
+}
+.site-logo-field {
+  flex: 1;
+  min-width: 240px;
+}
+.site-logo-field .logo-input {
+  flex: 1;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 13px;
+  outline: none;
+}
+.site-logo-field .logo-input:focus {
+  border-color: var(--color-primary);
+}
+.site-logo-preview {
+  margin-top: 10px;
+}
+.site-logo-preview img {
+  max-height: 48px;
+  max-width: 220px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 4px;
 }
 .settings-save {
   height: 34px;

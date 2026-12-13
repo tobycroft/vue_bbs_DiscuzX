@@ -15,6 +15,7 @@ const auth = {
 const forum = {
   tree: () => request.get('/forum/tree'),
   stats: () => request.get('/forum/stats'),
+  site: () => request.get('/forum/site'),
   dashboard: () => request.get('/forum/dashboard'),
   detail: (fid) => request.get(`/forum/${fid}`),
   // 游标分页：before_<order> / before_tid 为上一页最后一个值（首页留空）
@@ -108,6 +109,8 @@ const admin = {
     request.put(`/admin/users/${uid}/credits`, { delta, remark }),
   dashboardSettings: () => request.get('/admin/dashboard-settings'),
   updateDashboardSettings: (payload) => request.put('/admin/dashboard-settings', payload),
+  siteSettings: () => request.get('/admin/site-settings'),
+  updateSiteSettings: (payload) => request.put('/admin/site-settings', payload),
 }
 
 const upload = {

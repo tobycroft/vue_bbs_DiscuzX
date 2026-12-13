@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { useSiteStore } from '@/stores/site'
 import ForumIndex from '@/views/ForumIndex.vue'
 import ForumDisplay from '@/views/ForumDisplay.vue'
 import ViewThread from '@/views/ViewThread.vue'
@@ -98,7 +99,8 @@ const router = createRouter({
 
 router.afterEach((to) => {
   if (to.meta?.title) {
-    document.title = `${to.meta.title} - DiscuzX 社区`
+    const siteStore = useSiteStore()
+    document.title = `${to.meta.title} - ${siteStore.siteName || 'DiscuzX 社区'}`
   }
 })
 
