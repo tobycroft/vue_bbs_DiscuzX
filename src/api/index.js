@@ -17,6 +17,11 @@ const forum = {
   stats: () => request.get('/forum/stats'),
   site: () => request.get('/forum/site'),
   dashboard: () => request.get('/forum/dashboard'),
+  // 看板四类数据独立接口，便于并行加载与单独缓存。
+  dashboardThreads: () => request.get('/forum/dashboard/threads'),
+  dashboardReplies: () => request.get('/forum/dashboard/replies'),
+  dashboardHot: () => request.get('/forum/dashboard/hot'),
+  dashboardImages: () => request.get('/forum/dashboard/images'),
   detail: (fid) => request.get(`/forum/${fid}`),
   // 游标分页：before_<order> / before_tid 为上一页最后一个值（首页留空）
   threads: (fid, { order = 'lastpost', cursor = '', beforeTid = 0, typeid = 0, digest = 0, limit = 20 } = {}) => {
@@ -336,7 +341,21 @@ const normalizeDashboard = (raw = {}) => ({
 const view = {
   tree: async () => normalizeTree(await forum.tree()),
   stats: async () => normalizeStats(await forum.stats()),
-  dashboard: async () => normalizeDashboard(await forum.dashboard()),
+  dashboard: async () => {
+    // 四个接口互不依赖，并行请求后组装成原聚合结构。
+    const [threads, replies, hot, images] = await Promise.all([
+      forum.dashboardThreads().catch(() => []),
+      forum.dashboardReplies().catch(() => []),
+      forum.dashboardHot().catch(() => []),
+      forum.dashboardImages().catch(() => []),
+    ])
+    return normalizeDashboard({
+      latest_threads: threads,
+      latest_replies: replies,
+      hot_topics: hot,
+      latest_images: images,
+    })
+  },
   forumDetail: async (fid) => normalizeForum(await forum.detail(fid)),
   forumThreads: async (fid, options = {}) => {
     const data = await forum.threads(fid, options)
