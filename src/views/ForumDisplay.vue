@@ -4,6 +4,7 @@ import { useRoute, RouterLink } from 'vue-router'
 import api from '@/api'
 import { useSiteStore } from '@/stores/site'
 import { useToast } from '@/components/common/useToast'
+import Loading from '@/components/common/Loading.vue'
 
 const route = useRoute()
 const siteStore = useSiteStore()
@@ -11,6 +12,9 @@ const { toast } = useToast()
 
 const fid = computed(() => Number(route.params.fid))
 const forum = ref(null)
+const forumLoading = ref(false)
+const forumMissing = ref(false)
+const forumError = ref('')
 const types = computed(() => forum.value?.types || [])
 const breadcrumb = computed(() => [
   { name: '首页', href: '/' },
@@ -67,10 +71,22 @@ function cursorOf(row) {
 }
 
 async function loadForum() {
+  forumLoading.value = true
+  forumMissing.value = false
+  forumError.value = ''
+  forum.value = null
   try {
     forum.value = await api.view.forumDetail(fid.value)
-  } catch {
+  } catch (e) {
     forum.value = null
+    // 后端仅在版块确实不存在时返回 404；其余视为加载失败，避免误报“被移除”。
+    if (e?.code === 404) {
+      forumMissing.value = true
+    } else {
+      forumError.value = e?.message || '版块信息加载失败'
+    }
+  } finally {
+    forumLoading.value = false
   }
 }
 
@@ -134,7 +150,7 @@ watch(() => route.params.fid, () => {
 })
 watch([activeType, threadFilter, sortBy], reload)
 watch(() => siteStore.loaded, () => {
-  if (!forum.value) loadForum()
+  if (!forum.value && !forumLoading.value) loadForum()
 })
 
 siteStore.load()
@@ -143,7 +159,25 @@ reload()
 </script>
 
 <template>
-  <div class="forum-display container" v-if="forum">
+  <div class="forum-display container" v-if="forumLoading">
+    <div class="card not-found"><Loading text="版块加载中…" /></div>
+  </div>
+
+  <div class="forum-display container" v-else-if="forumMissing">
+    <div class="card not-found">
+      <p>抱歉，您访问的版块不存在或已被移除。</p>
+      <RouterLink to="/" class="back-home">返回首页</RouterLink>
+    </div>
+  </div>
+
+  <div class="forum-display container" v-else-if="forumError">
+    <div class="card not-found">
+      <p>{{ forumError }}</p>
+      <button type="button" class="back-home" @click="loadForum">重试</button>
+    </div>
+  </div>
+
+  <div class="forum-display container" v-else-if="forum">
     <nav class="breadcrumb">
       <a href="/">首页</a>
       <template v-for="(item, idx) in breadcrumb.slice(1)" :key="idx">
@@ -290,12 +324,6 @@ reload()
     </div>
   </div>
 
-  <div class="forum-display container" v-else>
-    <div class="card not-found">
-      <p>抱歉，您访问的版块不存在或已被移除。</p>
-      <RouterLink to="/" class="back-home">返回首页</RouterLink>
-    </div>
-  </div>
 </template>
 
 <style scoped>
@@ -860,5 +888,11 @@ reload()
   padding: 7px 18px;
   border-radius: 4px;
   display: inline-block;
+}
+
+button.back-home {
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
 }
 </style>
