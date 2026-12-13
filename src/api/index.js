@@ -119,6 +119,8 @@ const admin = {
   revokeRole: (uid, role, fid = 0) => request.delete('/admin/roles', { params: { uid, role, fid } }),
   adjustCredits: (uid, delta, remark) =>
     request.put(`/admin/users/${uid}/credits`, { delta, remark }),
+  setUserLevel: (uid, level) => request.put(`/admin/users/${uid}/level`, { level }),
+  loginRecords: (params) => request.get('/admin/login-records', { params }),
   dashboardSettings: () => request.get('/admin/dashboard-settings'),
   updateDashboardSettings: (payload) => request.put('/admin/dashboard-settings', payload),
   siteSettings: () => request.get('/admin/site-settings'),
@@ -128,6 +130,13 @@ const admin = {
   forumLevels: () => request.get('/admin/forum-levels'),
   updateForumLevels: (fid, viewLevel, postLevel) =>
     request.put('/admin/forum-levels', { fid, view_level: viewLevel, post_level: postLevel }),
+  forumTree: () => request.get('/admin/forum-tree'),
+  updateForumTree: (list) => request.put('/admin/forum-tree', { list }),
+  forumAudit: () => request.get('/admin/forum-audit'),
+  updateForumAudit: (fid, enabled) => request.put('/admin/forum-audit', { fid, audit_new_threads: enabled }),
+  threads: (params) => request.get('/admin/threads', { params }),
+  auditThread: (tid, status) => request.put(`/admin/threads/${tid}/audit`, { status }),
+  setThreadReadLevel: (tid, level) => request.put(`/admin/threads/${tid}/read-level`, { read_level: level }),
 }
 
 const upload = {

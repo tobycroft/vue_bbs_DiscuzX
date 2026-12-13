@@ -30,6 +30,14 @@
       </div>
 
       <div class="form-row">
+        <label class="field-label">阅读等级</label>
+        <select v-model.number="form.read_level" class="form-select">
+          <option v-for="n in maxReadLevel + 1" :key="n" :value="n - 1">LV{{ n - 1 }}{{ n === 1 ? '（所有人可见）' : '' }}</option>
+        </select>
+        <div class="post-level-tip">最多可设置为 LV{{ maxReadLevel }}；LV0 表示所有人可见。</div>
+      </div>
+
+      <div class="form-row">
         <label class="field-label">标题</label>
         <input v-model.trim="form.title" type="text" class="form-input" maxlength="80" placeholder="请输入标题（80 字以内）" />
       </div>
@@ -75,12 +83,17 @@ const selectedForum = computed(() => {
 const postLevelTip = computed(() => {
   const f = selectedForum.value
   if (!f || !f.postLevel || f.postLevel <= 1 || f.canPost) return ''
-  return `当前 ${userStore.level} 级，需 ${f.postLevel} 级才能在该版块发帖`
+  return '当前 ' + userStore.level + ' 级，需 ' + f.postLevel + ' 级才能在该版块发帖'
+})
+const maxReadLevel = computed(() => {
+  if (userStore.isAdmin || userStore.isSuperAdmin || userStore.isSuperModerator || userStore.isModerator) return 6
+  return Math.max(0, Math.min(6, Number(userStore.level) || 1))
 })
 
 const form = reactive({
   fid: Number(route.query.fid) || '',
   typeid: 0,
+  read_level: 0,
   title: '',
   content: '<p><br></p>',
 })
@@ -127,8 +140,9 @@ async function submit() {
       typeid: form.typeid,
       title: form.title,
       content_html: form.content,
+      read_level: form.read_level,
     })
-    toast('发布成功！', 'success')
+    toast(Number(data?.audit_status) === 0 ? '发布成功，等待管理员审核！' : '发布成功！', 'success')
     router.push(`/thread/${data.tid}`)
   } catch (e) {
     toast(e.message || '发布失败', 'error')
