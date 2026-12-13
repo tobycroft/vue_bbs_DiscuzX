@@ -10,10 +10,11 @@
           <input v-model="form.password" type="password" placeholder="密码" autocomplete="current-password" required />
         </div>
         <div class="form-row captcha-row">
-          <input v-model.trim="form.captcha_code" type="text" placeholder="4位数字验证码" maxlength="4" required />
+          <input v-model.trim="form.captcha_code" type="text" placeholder="依次输入4帧字符" maxlength="4" required />
           <img v-if="captcha.image" class="captcha-img" :src="captcha.image" title="点击刷新" @click="loadCaptcha" />
           <span v-else class="captcha-loading" @click="loadCaptcha">验证码加载失败，点击重试</span>
         </div>
+        <p class="captcha-hint">依次记住每帧字符（可能含字母，区分大小写），共 4 位。</p>
         <button class="btn btn-primary auth-submit" type="submit" :disabled="busy">
           {{ busy ? '登录中…' : '登 录' }}
         </button>
@@ -139,6 +140,11 @@ async function submit() {
   color: var(--color-text-secondary);
   cursor: pointer;
   white-space: nowrap;
+}
+.captcha-hint {
+  margin: -6px 0 14px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
 }
 .auth-submit {
   width: 100%;
