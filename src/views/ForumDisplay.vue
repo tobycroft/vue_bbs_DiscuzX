@@ -3,11 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import api from '@/api'
 import { useSiteStore } from '@/stores/site'
+import { useUserStore } from '@/stores/user'
 import { useToast } from '@/components/common/useToast'
 import Loading from '@/components/common/Loading.vue'
 
 const route = useRoute()
 const siteStore = useSiteStore()
+const userStore = useUserStore()
 const { toast } = useToast()
 
 const fid = computed(() => Number(route.params.fid))
@@ -15,6 +17,7 @@ const forum = ref(null)
 const forumLoading = ref(false)
 const forumMissing = ref(false)
 const forumError = ref('')
+const forumLevelDenied = ref(null)
 const types = computed(() => forum.value?.types || [])
 const breadcrumb = computed(() => [
   { name: '首页', href: '/' },
@@ -45,6 +48,10 @@ const threadFilters = [
 const order = computed(
   () => ({ lastReply: 'lastpost', replies: 'replies', views: 'views', time: 'dateline' }[sortBy.value] || 'lastpost')
 )
+const levelTip = computed(() => {
+  if (!forum.value || forum.value.canPost) return ''
+  return `当前 ${userStore.level} 级，需 ${forum.value.postLevel} 级才能发帖`
+})
 const total = computed(() => forum.value?.threads || rows.value.length)
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 const pagedThreads = computed(() =>
@@ -74,6 +81,7 @@ async function loadForum() {
   forumLoading.value = true
   forumMissing.value = false
   forumError.value = ''
+  forumLevelDenied.value = null
   forum.value = null
   try {
     forum.value = await api.view.forumDetail(fid.value)
@@ -82,6 +90,11 @@ async function loadForum() {
     // 后端仅在版块确实不存在时返回 404；其余视为加载失败，避免误报“被移除”。
     if (e?.code === 404) {
       forumMissing.value = true
+    } else if (e?.code === 403) {
+      forumLevelDenied.value = {
+        viewLevel: Number(e?.data?.view_level) || 0,
+        userLevel: Number(e?.data?.user_level) || 0,
+      }
     } else {
       forumError.value = e?.message || '版块信息加载失败'
     }
@@ -170,6 +183,14 @@ reload()
     </div>
   </div>
 
+  <div class="forum-display container" v-else-if="forumLevelDenied">
+    <div class="card not-found">
+      <p>该版块需要 {{ forumLevelDenied.viewLevel }} 级用户才能访问。</p>
+      <p class="level-denied-tip">您当前为 {{ forumLevelDenied.userLevel || 0 }} 级，每 100 积分升 1 级。</p>
+      <RouterLink to="/" class="back-home">返回首页</RouterLink>
+    </div>
+  </div>
+
   <div class="forum-display container" v-else-if="forumError">
     <div class="card not-found">
       <p>{{ forumError }}</p>
@@ -197,6 +218,8 @@ reload()
             <span>主题 <em>{{ forum.threads.toLocaleString() }}</em></span>
             <span>帖子 <em>{{ forum.posts.toLocaleString() }}</em></span>
             <span>今日 <em class="today">{{ forum.todayPosts }}</em></span>
+            <span v-if="forum.viewLevel > 1" class="level-tag">访问 {{ forum.viewLevel }} 级</span>
+            <span v-if="forum.postLevel > 1" class="level-tag">发帖 {{ forum.postLevel }} 级</span>
             <span v-if="forum.moderators?.length" class="mods">
               版主：
               <a v-for="m in forum.moderators" :key="m" href="#" class="mod-name">{{ m }}</a>
@@ -207,7 +230,9 @@ reload()
           <a href="#" class="btn-collect" :class="{ active: collected }" @click.prevent="collected = !collected">
             {{ collected ? '已收藏' : '收藏本版' }}
           </a>
-          <RouterLink :to="`/post?fid=${fid}`" class="btn-post">发布新帖</RouterLink>
+          <span v-if="levelTip" class="post-level-tip">{{ levelTip }}</span>
+          <RouterLink v-if="forum.canPost" :to="`/post?fid=${fid}`" class="btn-post">发布新帖</RouterLink>
+          <span v-else class="btn-post disabled">发布新帖</span>
         </div>
       </div>
       <div v-if="forum.rules" class="forum-rules" v-html="forum.rules"></div>
@@ -546,6 +571,10 @@ reload()
   white-space: nowrap;
 }
 
+.level-tag { color: var(--color-warning); font-size: 12px; }
+.level-denied-tip { color: var(--color-text-secondary); font-size: 13px; }
+.post-level-tip { color: var(--color-warning); font-size: 12px; }
+.btn-post.disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
 .thread-list {
   overflow: hidden;
 }

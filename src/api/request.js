@@ -53,7 +53,7 @@ request.interceptors.response.use(
         router.push({ name: 'Login', query: { redirect: router.currentRoute.value.fullPath } })
       }
     }
-    return Promise.reject(new ApiError(body.code, body.echo || body.data || '请求失败'))
+    return Promise.reject(new ApiError(body.code, body.echo || body.data || '请求失败', body.data))
   },
   (error) => {
     if (error.response) capturePerf(error.response)
@@ -63,10 +63,11 @@ request.interceptors.response.use(
 )
 
 export class ApiError extends Error {
-  constructor(code, message) {
+  constructor(code, message, data) {
     super(message)
     this.name = 'ApiError'
     this.code = code
+    this.data = data
   }
 }
 

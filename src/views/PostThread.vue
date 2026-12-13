@@ -9,12 +9,16 @@
           <option value="" disabled>请选择版块</option>
           <template v-for="group in siteStore.forumTree" :key="group.group_id">
             <optgroup :label="group.name">
-              <option v-for="f in group.forums" :key="f.id" :value="f.id" :disabled="f.is_container">
-                {{ f.name }}
-              </option>
+              <option
+                v-for="f in group.forums"
+                :key="f.id"
+                :value="f.id"
+                :disabled="f.is_container || !f.canAccess || (!f.canPost && f.postLevel > 1)"
+              >{{ f.name }}<template v-if="f.postLevel > 1">（{{ f.postLevel }} 级）</template></option>
             </optgroup>
           </template>
         </select>
+        <div v-if="postLevelTip" class="post-level-tip">{{ postLevelTip }}</div>
       </div>
 
       <div class="form-row" v-if="types.length">
@@ -36,7 +40,7 @@
       </div>
 
       <div class="post-actions">
-        <button class="btn btn-primary" :disabled="busy || !form.fid || !form.title" @click="submit">
+        <button class="btn btn-primary" :disabled="busy || !form.fid || !form.title || !!postLevelTip" @click="submit">
           {{ busy ? '发布中…' : '发布主题' }}
         </button>
       </div>
@@ -45,10 +49,11 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted } from 'vue'
+import { computed, reactive, ref, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '@/api'
 import { useSiteStore } from '@/stores/site'
+import { useUserStore } from '@/stores/user'
 import { useToast } from '@/components/common/useToast'
 import RichEditor from '@/components/common/RichEditor.vue'
 import { stripHtml } from '@/utils/format'
@@ -56,7 +61,22 @@ import { stripHtml } from '@/utils/format'
 const router = useRouter()
 const route = useRoute()
 const siteStore = useSiteStore()
+const userStore = useUserStore()
 const { toast } = useToast()
+
+const selectedForum = computed(() => {
+  for (const group of siteStore.forumTree) {
+    const all = (group.forums || []).flatMap((f) => [f, ...(f.subForums || [])])
+    const hit = all.find((f) => f.id === Number(form.fid))
+    if (hit) return hit
+  }
+  return null
+})
+const postLevelTip = computed(() => {
+  const f = selectedForum.value
+  if (!f || !f.postLevel || f.postLevel <= 1 || f.canPost) return ''
+  return `当前 ${userStore.level} 级，需 ${f.postLevel} 级才能在该版块发帖`
+})
 
 const form = reactive({
   fid: Number(route.query.fid) || '',
@@ -91,6 +111,10 @@ watch(
 )
 
 async function submit() {
+  if (postLevelTip.value) {
+    toast(postLevelTip.value, 'warning')
+    return
+  }
   const plain = stripHtml(form.content, 0)
   if (plain.length < 2 && !/<img/i.test(form.content)) {
     toast('正文内容太少了', 'warning')
@@ -128,6 +152,7 @@ async function submit() {
   margin: 0 0 16px;
   font-size: 18px;
 }
+.post-level-tip { color: var(--color-warning); font-size: 12px; margin: -8px 0 12px; }
 .form-row {
   margin-bottom: 14px;
 }

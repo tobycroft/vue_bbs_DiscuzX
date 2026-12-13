@@ -91,6 +91,13 @@ const interact = {
   friendAccept: (applyId) => request.put(`/interact/friend_apply/${applyId}/accept`),
   friendReject: (applyId) => request.put(`/interact/friend_apply/${applyId}/reject`),
   friendRemove: (uid) => request.delete(`/interact/friend/${uid}`),
+  report: (tid, pid = 0, reason = '') => request.post('/interact/report', { tid, pid, reason }),
+}
+
+const moderation = {
+  scope: () => request.get('/moderation/scope'),
+  reports: () => request.get('/moderation/reports'),
+  handleReport: (id, status) => request.put(`/moderation/reports/${id}/handle`, { status }),
 }
 
 const chat = {
@@ -118,6 +125,9 @@ const admin = {
   updateSiteSettings: (payload) => request.put('/admin/site-settings', payload),
   forumStatus: () => request.get('/admin/forum-status'),
   updateForumStatus: (closed) => request.put('/admin/forum-status', { closed }),
+  forumLevels: () => request.get('/admin/forum-levels'),
+  updateForumLevels: (fid, viewLevel, postLevel) =>
+    request.put('/admin/forum-levels', { fid, view_level: viewLevel, post_level: postLevel }),
 }
 
 const upload = {
@@ -176,6 +186,11 @@ function normalizeForum(raw = {}) {
     todayPosts: toNum(raw.today_posts ?? raw.todayPosts),
     moderators: toStr(raw.moderators).split(/[,，;；、\n]/).map((s) => s.trim()).filter(Boolean),
     isContainer: !!(raw.is_container ?? raw.isContainer),
+    viewLevel: toNum(raw.view_level, 1),
+    postLevel: toNum(raw.post_level, 1),
+    userLevel: toNum(raw.user_level, 1),
+    canAccess: raw.can_access !== false,
+    canPost: raw.can_post !== false,
     iconUrl: iconUrl(name),
     iconWidth: 100,
     subForums: (raw.subforums || []).map(normalizeForum),
@@ -304,6 +319,10 @@ const normalizeThreadDetail = (data = {}) => {
       postTime: toStr(t.dateline),
       forumName: '',
       sectionName: '',
+      viewLevel: toNum(data.view_level),
+      postLevel: toNum(data.post_level),
+      userLevel: toNum(data.user_level, 1),
+      canPost: data.can_post !== false,
     },
     posts,
     attachments: data.attachments || [],
@@ -366,4 +385,4 @@ const view = {
   threadDetail: async (tid, options = {}) => normalizeThreadDetail(await thread.detail(tid, options)),
 }
 
-export default { auth, forum, thread, user, interact, chat, admin, upload, search, view }
+export default { auth, forum, thread, user, interact, moderation, chat, admin, upload, search, view }

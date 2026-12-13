@@ -8,6 +8,7 @@ import { useToast } from '@/components/common/useToast'
 import { stripHtml } from '@/utils/format'
 import LikeButton from '@/components/common/LikeButton.vue'
 import Modal from '@/components/common/Modal.vue'
+import ReportDialog from '@/components/common/ReportDialog.vue'
 import RichEditor from '@/components/common/RichEditor.vue'
 import Loading from '@/components/common/Loading.vue'
 
@@ -24,7 +25,15 @@ const threadError = ref('')
 const page = ref(1)
 const pageSize = 30
 
-const permission = ref({ can_edit: false, can_moderate: false })
+const permission = ref({
+  can_edit: false,
+  can_moderate: false,
+  can_post: false,
+  post_level: 1,
+  user_level: 0,
+})
+const reportVisible = ref(false)
+const reportTarget = reactive({ tid: 0, pid: 0 })
 const likeState = reactive({ liked: false, count: 0 })
 
 const editVisible = ref(false)
@@ -94,9 +103,15 @@ async function loadThreadMeta() {
   if (!data.value) return
   try {
     const p = await api.thread.permission(tid.value)
-    permission.value = { can_edit: !!p?.can_edit, can_moderate: !!p?.can_moderate }
+    permission.value = {
+      can_edit: !!p?.can_edit,
+      can_moderate: !!p?.can_moderate,
+      can_post: p?.can_post !== false,
+      post_level: Number(p?.post_level) || 1,
+      user_level: Number(p?.user_level) || 0,
+    }
   } catch {
-    permission.value = { can_edit: false, can_moderate: false }
+    permission.value = { can_edit: false, can_moderate: false, can_post: false, post_level: 1, user_level: 0 }
   }
   if (!userStore.isLogin) {
     likeState.liked = false
@@ -146,6 +161,13 @@ function goPage(p) {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+function openReport(post) {
+  if (!userStore.isLogin || !data.value) return
+  reportTarget.tid = Number(data.value.info.tid) || tid.value
+  reportTarget.pid = Number(post.pid) || 0
+  reportVisible.value = true
+}
+
 function openEdit(post) {
   if (!permission.value.can_edit || post.floor !== 1 || !data.value) return
   editForm.title = data.value.info.title || ''
@@ -184,6 +206,10 @@ const replying = ref(false)
 async function submitReply() {
   if (!userStore.isLogin) {
     toast('请先登录后再回复', 'warning')
+    return
+  }
+  if (!permission.value.can_post) {
+    toast(`当前 ${permission.value.user_level} 级，需 ${permission.value.post_level} 级才能回复`, 'warning')
     return
   }
   if (!stripHtml(replyHtml.value, 100) && !/<img\b/i.test(replyHtml.value)) {
@@ -338,6 +364,7 @@ load()
           <div class="post-actions">
             <div class="post-acts-left">
               <a href="#quick-reply" class="post-act">回复</a>
+              <button v-if="userStore.isLogin" type="button" class="post-act link-btn" @click="openReport(post)">举报</button>
               <button
                 v-if="post.floor === 1 && permission.can_edit"
                 type="button"
@@ -364,6 +391,9 @@ load()
       <div class="block-header">
         <div class="block-title"><span class="title-icon">💬</span><span>快速回复</span></div>
         <span v-if="!userStore.isLogin" class="reply-login-tip">请先登录后再发表回复</span>
+        <span v-else-if="!permission.can_post" class="reply-login-tip">
+          当前 {{ permission.user_level }} 级，需 {{ permission.post_level }} 级才能回复
+        </span>
       </div>
       <div class="reply-body">
         <RichEditor
@@ -379,6 +409,8 @@ load()
         </div>
       </div>
     </div>
+
+    <ReportDialog v-model:visible="reportVisible" :tid="reportTarget.tid" :pid="reportTarget.pid" />
 
     <Modal v-model:visible="editVisible" title="编辑主题" width="720px">
       <div class="edit-form">

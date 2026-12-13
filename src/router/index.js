@@ -12,6 +12,7 @@ import UserSpace from '@/views/UserSpace.vue'
 import Search from '@/views/Search.vue'
 import Notifications from '@/views/Notifications.vue'
 import Admin from '@/views/Admin.vue'
+import Moderation from '@/views/Moderation.vue'
 import NotFound from '@/views/NotFound.vue'
 
 const routes = [
@@ -80,6 +81,12 @@ const routes = [
     name: 'Admin',
     component: Admin,
     meta: { title: '管理后台', requiresAuth: true },
+  },
+  {
+    path: '/moderation',
+    name: 'Moderation',
+    component: Moderation,
+    meta: { title: '内容管理', requiresAuth: true },
   },
   {
     path: '/:pathMatch(.*)*',

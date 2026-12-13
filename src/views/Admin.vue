@@ -53,6 +53,29 @@
         </div>
       </div>
 
+      <form class="card settings-card" @submit.prevent="saveForumLevels">
+        <div class="settings-head">
+          <h3>版块等级门槛</h3>
+          <span class="settings-tip">每 100 积分升 1 级；管理员、超级版主与对应版主不受限制。</span>
+        </div>
+        <div v-if="levelLoading" class="section-hint">等级配置加载中…</div>
+        <div v-else class="level-table">
+          <div class="level-row level-row-head">
+            <span>版块</span>
+            <span>访问所需等级</span>
+            <span>发帖/回帖所需等级</span>
+          </div>
+          <div v-for="row in forumLevels" :key="row.fid" class="level-row">
+            <span class="level-name">{{ row.name }}</span>
+            <input v-model.number="row.view_level" class="small-input" type="number" min="1" max="100" />
+            <input v-model.number="row.post_level" class="small-input" type="number" min="1" max="100" />
+          </div>
+        </div>
+        <button class="primary-btn level-save" type="submit" :disabled="levelSaving || levelLoading">
+          {{ levelSaving ? '保存中…' : '保存等级门槛' }}
+        </button>
+      </form>
+
       <form class="card settings-card" @submit.prevent="saveDashboardSettings">
         <div class="settings-head">
           <h3>看板数量配置</h3>
@@ -218,6 +241,9 @@ const siteForm = reactive({ site_name: '', site_logo: '' })
 const siteSaving = ref(false)
 const forumClosed = ref(false)
 const forumStatusSaving = ref(false)
+const forumLevels = ref([])
+const levelLoading = ref(false)
+const levelSaving = ref(false)
 
 const forumOptions = computed(() =>
   siteStore.forumTree.flatMap((group) =>
@@ -368,6 +394,45 @@ async function setForumClosed(closed) {
   }
 }
 
+async function loadForumLevels() {
+  levelLoading.value = true
+  try {
+    const data = await api.admin.forumLevels()
+    forumLevels.value = (data?.list || []).map((row) => ({
+      ...row,
+      view_level: Number(row.view_level) || 1,
+      post_level: Number(row.post_level) || 1,
+    }))
+  } catch (e) {
+    handleError(e, '等级门槛加载失败')
+  } finally {
+    levelLoading.value = false
+  }
+}
+
+async function saveForumLevels() {
+  levelSaving.value = true
+  try {
+    for (const row of forumLevels.value) {
+      const view = Number(row.view_level)
+      const post = Number(row.post_level)
+      if (!Number.isInteger(view) || !Number.isInteger(post) || view < 1 || view > 100 || post < 1 || post > 100) {
+        toast(`${row.name} 的等级需为 1 到 100 之间的整数`, 'warning')
+        return
+      }
+    }
+    for (const row of forumLevels.value) {
+      await api.admin.updateForumLevels(row.fid, row.view_level, row.post_level)
+    }
+    toast('等级门槛已保存', 'success')
+    await siteStore.load(true)
+  } catch (e) {
+    handleError(e, '等级门槛保存失败')
+  } finally {
+    levelSaving.value = false
+  }
+}
+
 async function loadDashboardSettings() {
   try {
     const data = await api.admin.dashboardSettings()
@@ -412,6 +477,7 @@ async function checkAdmin() {
   if (authError.value) return
   await loadSiteSettings()
   await loadForumStatus()
+  await loadForumLevels()
   await loadDashboardSettings()
   checking.value = false
 }
@@ -647,6 +713,11 @@ onMounted(() => {
   font-size: 12px;
   color: var(--color-text-light);
 }
+.level-table { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.level-row { display: grid; grid-template-columns: 2fr 1fr 1fr; align-items: center; gap: 12px; font-size: 13px; }
+.level-row-head { color: var(--color-text-secondary); font-weight: 600; }
+.level-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.level-save { margin-top: 4px; }
 .role-row {
   display: flex;
   align-items: center;

@@ -54,6 +54,7 @@ async function doLogout() {
             <Avatar :url="userStore.avatarUrl" :name="userStore.username" size="sm" />
             <span class="username">{{ userStore.username }}</span>
           </router-link>
+          <router-link v-if="userStore.canManageReports" :to="{ name: 'Moderation' }" class="admin-link">内容管理</router-link>
           <router-link v-if="userStore.isAdmin" :to="{ name: 'Admin' }" class="admin-link">管理后台</router-link>
           <router-link :to="{ name: 'Notifications' }" class="icon-msg" title="通知">
             🔔
