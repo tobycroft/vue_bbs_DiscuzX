@@ -42,6 +42,34 @@ function findForumInTree(fid) {
 const forum = computed(() => findForumInTree(data.value?.info?.fid || 0).forum)
 const sectionName = computed(() => findForumInTree(data.value?.info?.fid || 0).sectionName)
 const floors = computed(() => data.value?.posts || [])
+const postList = ref(null)
+
+// v-html 渲染的正文图片没有 Vue 生命周期，包一层占位容器并监听 load/error。
+function setupPostImages() {
+  const root = postList.value
+  if (!root) return
+  root.querySelectorAll('.post-content img').forEach((img) => {
+    if (img.dataset.imgState) return
+    img.dataset.imgState = 'loading'
+    const wrap = document.createElement('span')
+    wrap.className = 'post-img-wrap'
+    wrap.dataset.state = 'loading'
+    img.parentNode?.insertBefore(wrap, img)
+    wrap.appendChild(img)
+    const done = (state) => {
+      wrap.dataset.state = state
+      img.dataset.imgState = state
+    }
+    if (img.complete) {
+      done(img.naturalWidth > 0 ? 'loaded' : 'error')
+      return
+    }
+    img.addEventListener('load', () => done('loaded'), { once: true })
+    img.addEventListener('error', () => done('error'), { once: true })
+  })
+}
+
+watch([data, loading], setupPostImages, { flush: 'post' })
 
 const totalReplies = computed(() => data.value?.info.replies || 0)
 const totalPages = computed(() => Math.max(1, data.value?.pageCount || 1))
@@ -247,7 +275,7 @@ load()
       </div>
     </div>
 
-    <div class="post-list">
+    <div ref="postList" class="post-list">
       <div v-for="post in floors" :key="post.pid" class="card post-item" :id="`pid-${post.pid}`">
         <div class="post-left">
           <RouterLink :to="`/space/${post.author.uid}`" class="author-avatar" :title="`访问 ${post.author.name} 的个人空间`">
@@ -703,6 +731,57 @@ load()
   border-radius: 3px;
   font-size: 13px;
   color: #c7254e;
+}
+
+.post-content :deep(.post-img-wrap) {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.post-content :deep(.post-img-wrap[data-state='loading']),
+.post-content :deep(.post-img-wrap[data-state='error']) {
+  min-height: 120px;
+  background: #f2f3f5;
+}
+.post-content :deep(.post-img-wrap::before) {
+  content: '图片加载中…';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--color-text-light);
+  background: linear-gradient(90deg, #f2f3f5 25%, #e9ecf1 37%, #f2f3f5 63%);
+  background-size: 400% 100%;
+  animation: post-img-shimmer 1.4s ease infinite;
+}
+.post-content :deep(.post-img-wrap[data-state='loaded']::before) {
+  display: none;
+}
+.post-content :deep(.post-img-wrap[data-state='error']::before) {
+  content: '图片加载失败';
+  background: #fafafa;
+  animation: none;
+}
+.post-content :deep(.post-img-wrap img) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.post-content :deep(.post-img-wrap[data-state='loading'] img),
+.post-content :deep(.post-img-wrap[data-state='error'] img) {
+  opacity: 0;
+}
+@keyframes post-img-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
 }
 
 .comments-box {
