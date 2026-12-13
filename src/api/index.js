@@ -133,8 +133,8 @@ const admin = {
   forumStatus: () => request.get('/admin/forum-status'),
   updateForumStatus: (closed) => request.put('/admin/forum-status', { closed }),
   forumLevels: () => request.get('/admin/forum-levels'),
-  updateForumLevels: (fid, viewLevel, postLevel) =>
-    request.put('/admin/forum-levels', { fid, view_level: viewLevel, post_level: postLevel }),
+  updateForumLevels: (fid, viewLevel, postLevel, replyLevel) =>
+    request.put('/admin/forum-levels', { fid, view_level: viewLevel, post_level: postLevel, reply_level: replyLevel }),
   forumTree: () => request.get('/admin/forum-tree'),
   updateForumTree: (list) => request.put('/admin/forum-tree', { list }),
 }
@@ -197,6 +197,7 @@ function normalizeForum(raw = {}) {
     isContainer: !!(raw.is_container ?? raw.isContainer),
     viewLevel: toNum(raw.view_level, 1),
     postLevel: toNum(raw.post_level, 1),
+    replyLevel: toNum(raw.reply_level, 1),
     userLevel: toNum(raw.user_level, 1),
     canAccess: raw.can_access !== false,
     canPost: raw.can_post !== false,
@@ -330,6 +331,7 @@ const normalizeThreadDetail = (data = {}) => {
       sectionName: '',
       viewLevel: toNum(data.view_level),
       postLevel: toNum(data.post_level),
+      replyLevel: toNum(data.reply_level),
       userLevel: toNum(data.user_level, 1),
       canPost: data.can_post !== false,
     },

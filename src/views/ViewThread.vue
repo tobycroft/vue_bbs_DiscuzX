@@ -30,6 +30,7 @@ const permission = ref({
   can_moderate: false,
   can_post: false,
   post_level: 1,
+  reply_level: 1,
   user_level: 0,
 })
 const reportVisible = ref(false)
@@ -108,10 +109,11 @@ async function loadThreadMeta() {
       can_moderate: !!p?.can_moderate,
       can_post: p?.can_post !== false,
       post_level: Number(p?.post_level) || 1,
+      reply_level: Number(p?.reply_level) || 1,
       user_level: Number(p?.user_level) || 0,
     }
   } catch {
-    permission.value = { can_edit: false, can_moderate: false, can_post: false, post_level: 1, user_level: 0 }
+    permission.value = { can_edit: false, can_moderate: false, can_post: false, post_level: 1, reply_level: 1, user_level: 0 }
   }
   if (!userStore.isLogin) {
     likeState.liked = false
@@ -209,7 +211,7 @@ async function submitReply() {
     return
   }
   if (!permission.value.can_post) {
-    toast(`当前 ${permission.value.user_level} 级，需 ${permission.value.post_level} 级才能回复`, 'warning')
+    toast(`当前 ${permission.value.user_level} 级，需 ${permission.value.reply_level} 级才能回复`, 'warning')
     return
   }
   if (!stripHtml(replyHtml.value, 100) && !/<img\b/i.test(replyHtml.value)) {
@@ -392,7 +394,7 @@ load()
         <div class="block-title"><span class="title-icon">💬</span><span>快速回复</span></div>
         <span v-if="!userStore.isLogin" class="reply-login-tip">请先登录后再发表回复</span>
         <span v-else-if="!permission.can_post" class="reply-login-tip">
-          当前 {{ permission.user_level }} 级，需 {{ permission.post_level }} 级才能回复
+          当前 {{ permission.user_level }} 级，需 {{ permission.reply_level }} 级才能回复
         </span>
       </div>
       <div class="reply-body">

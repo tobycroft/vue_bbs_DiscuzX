@@ -145,11 +145,11 @@
         </section>
 
         <section v-show="activePanel === 'levels'" class="card settings-card">
-          <div class="settings-head"><h3>版块等级门槛</h3><span class="settings-tip">访问与发帖所需等级（1–100）。</span></div>
+          <div class="settings-head"><h3>版块等级门槛</h3><span class="settings-tip">看帖、发帖与回帖所需等级（1–100）。</span></div>
           <div v-if="levelLoading" class="section-hint">等级配置加载中…</div>
           <div v-else class="level-table">
-            <div class="level-row level-row-head"><span>版块</span><span>访问等级</span><span>发帖等级</span></div>
-            <div v-for="row in forumLevels" :key="row.fid" class="level-row"><span class="level-name">{{ row.name }}</span><input v-model.number="row.view_level" class="small-input" type="number" min="1" max="100" /><input v-model.number="row.post_level" class="small-input" type="number" min="1" max="100" /></div>
+            <div class="level-row level-row-head"><span>版块</span><span>看帖等级</span><span>发帖等级</span><span>回帖等级</span></div>
+            <div v-for="row in forumLevels" :key="row.fid" class="level-row"><span class="level-name">{{ row.name }}</span><input v-model.number="row.view_level" class="small-input" type="number" min="1" max="100" /><input v-model.number="row.post_level" class="small-input" type="number" min="1" max="100" /><input v-model.number="row.reply_level" class="small-input" type="number" min="1" max="100" /></div>
           </div>
           <button class="primary-btn" type="button" :disabled="levelSaving || levelLoading" @click="saveForumLevels">保存等级门槛</button>
         </section>
@@ -311,13 +311,13 @@ async function saveDashboardSettings() {
 }
 async function loadForumLevels() {
   levelLoading.value = true
-  try { const data = await api.admin.forumLevels(); forumLevels.value = (data?.list || []).map((row) => ({ ...row, view_level: Number(row.view_level) || 1, post_level: Number(row.post_level) || 1 })) } catch (e) { handleError(e, '等级门槛加载失败') } finally { levelLoading.value = false }
+  try { const data = await api.admin.forumLevels(); forumLevels.value = (data?.list || []).map((row) => ({ ...row, view_level: Number(row.view_level) || 1, post_level: Number(row.post_level) || 1, reply_level: Number(row.reply_level) || 1 })) } catch (e) { handleError(e, '等级门槛加载失败') } finally { levelLoading.value = false }
 }
 async function saveForumLevels() {
   levelSaving.value = true
   try {
-    for (const row of forumLevels.value) { const view = Number(row.view_level); const post = Number(row.post_level); if (!Number.isInteger(view) || !Number.isInteger(post) || view < 1 || view > 100 || post < 1 || post > 100) { toast(row.name + ' 的等级需为 1 到 100', 'warning'); return } }
-    for (const row of forumLevels.value) await api.admin.updateForumLevels(row.fid, row.view_level, row.post_level)
+    for (const row of forumLevels.value) { const view = Number(row.view_level); const post = Number(row.post_level); const reply = Number(row.reply_level); if (!Number.isInteger(view) || !Number.isInteger(post) || !Number.isInteger(reply) || view < 1 || view > 100 || post < 1 || post > 100 || reply < 1 || reply > 100) { toast(row.name + ' 的等级需为 1 到 100', 'warning'); return } }
+    for (const row of forumLevels.value) await api.admin.updateForumLevels(row.fid, row.view_level, row.post_level, row.reply_level)
     toast('等级门槛已保存', 'success')
     await siteStore.load(true)
   } catch (e) { handleError(e, '等级门槛保存失败') } finally { levelSaving.value = false }
@@ -458,7 +458,7 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .credit-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .level-table, .tree-table, .log-table { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .level-row, .tree-row, .log-row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
-.level-row { display: grid; grid-template-columns: 2fr 1fr 1fr; }
+.level-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; }
 .level-row-head, .log-head { color: var(--color-text-secondary); font-weight: 600; }
 .level-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-row { display: grid; grid-template-columns: 2fr 1fr 1.5fr 1.5fr; }
