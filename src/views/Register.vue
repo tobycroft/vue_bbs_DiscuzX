@@ -12,9 +12,10 @@
         <div class="form-row">
           <input v-model="form.password2" type="password" placeholder="确认密码" autocomplete="new-password" required />
         </div>
-        <div class="form-row captcha-row" v-if="captcha.image">
-          <input v-model.trim="form.captcha_code" type="text" placeholder="验证码" maxlength="6" required />
-          <img class="captcha-img" :src="captcha.image" title="点击刷新" @click="loadCaptcha" />
+        <div class="form-row captcha-row">
+          <input v-model.trim="form.captcha_code" type="text" placeholder="验证码" maxlength="8" required />
+          <img v-if="captcha.image" class="captcha-img" :src="captcha.image" title="点击刷新" @click="loadCaptcha" />
+          <span v-else class="captcha-loading" @click="loadCaptcha">验证码加载失败，点击重试</span>
         </div>
         <button class="btn btn-primary auth-submit" type="submit" :disabled="busy">
           {{ busy ? '注册中…' : '注 册' }}
@@ -51,7 +52,9 @@ async function loadCaptcha() {
     captcha.image = data.image
     form.captcha_code = ''
   } catch {
-    /* 后端未就绪时降级 */
+    captcha.id = ''
+    captcha.image = ''
+    toast('验证码加载失败，请点击图片重试', 'error')
   }
 }
 
@@ -66,6 +69,10 @@ async function submit() {
   }
   if (form.password !== form.password2) {
     toast('两次密码不一致', 'warning')
+    return
+  }
+  if (!captcha.id || !form.captcha_code) {
+    toast('请填写验证码', 'warning')
     return
   }
   busy.value = true
@@ -135,6 +142,17 @@ async function submit() {
   border-radius: 4px;
   cursor: pointer;
   border: 1px solid var(--color-border);
+}
+.captcha-loading {
+  height: 40px;
+  line-height: 38px;
+  padding: 0 10px;
+  border: 1px dashed var(--color-border);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
 }
 .auth-submit {
   width: 100%;

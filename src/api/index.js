@@ -5,7 +5,7 @@ import request from './request'
  * 所有方法 resolve 的是 RET 的 data 字段；失败 reject ApiError。
  */
 const auth = {
-  // 图形验证码：返回 { captcha_id, image(base64) }
+  // AOSS 单字符逐帧 GIF 验证码：返回 { captcha_id, image(data URI) }
   captcha: () => request.get('/auth/captcha'),
   login: (payload) => request.post('/auth/login', payload),
   register: (payload) => request.post('/auth/register', payload),
