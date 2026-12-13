@@ -634,8 +634,20 @@ async function rejectApply(a) {
   padding: 18px;
 }
 .uc-panel h3 {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   font-size: 16px;
+  font-weight: 600;
+}
+.profile-form,
+.setting-form {
+  max-width: 760px;
+}
+.profile-form > .btn,
+.setting-form > .btn {
+  margin-top: 6px;
+}
+.profile-form > .btn {
+  margin-left: 72px;
 }
 .profile-form .pf-row {
   display: flex;
@@ -652,11 +664,20 @@ async function rejectApply(a) {
 .pf-select,
 .pf-input {
   flex: 1;
+  min-width: 0;
   height: 36px;
   border: 1px solid var(--color-border);
   border-radius: 4px;
   padding: 0 10px;
   outline: none;
+  background: #fff;
+  font-size: 14px;
+  color: var(--color-text);
+}
+.pf-select:focus,
+.pf-input:focus,
+.pf-textarea:focus {
+  border-color: var(--color-primary);
 }
 .pf-textarea {
   flex: 1;
@@ -767,6 +788,43 @@ async function rejectApply(a) {
 .panel-head h3 {
   margin-bottom: 14px;
 }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text);
+  border-radius: 4px;
+  padding: 8px 18px;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.btn-primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  color: #fff;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .btn-small {
   padding: 5px 12px;
   font-size: 12px;
@@ -781,7 +839,7 @@ async function rejectApply(a) {
   gap: 12px;
   margin-bottom: 14px;
 }
-.setting-form label {
+.setting-form .pf-row label {
   width: 70px;
   flex-shrink: 0;
   font-size: 13px;
@@ -794,9 +852,17 @@ async function rejectApply(a) {
   justify-content: space-between;
   gap: 14px;
   width: 100%;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--color-border-light);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 4px;
+  background: var(--color-sidebar);
   cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.switch-row:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
 }
 .switch-text {
   display: flex;
@@ -812,8 +878,11 @@ async function rejectApply(a) {
   color: var(--color-text-light);
 }
 .switch-row input {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--color-primary);
   cursor: pointer;
 }
 .friend-actions {
@@ -831,5 +900,27 @@ async function rejectApply(a) {
   font-size: 12px;
   color: var(--color-text-secondary);
   flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .uc-layout {
+    display: block;
+  }
+  .uc-side {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  .uc-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px;
+  }
+  .uc-nav-item {
+    padding: 9px 10px;
+    border-radius: 4px;
+  }
+  .profile-form > .btn {
+    margin-left: 0;
+  }
 }
 </style>
