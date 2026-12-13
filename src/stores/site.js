@@ -8,6 +8,7 @@ export const useSiteStore = defineStore('site', {
     stats: null, // { threads, posts, members, todayPosts, hotTopics, online, announcements }
     siteName: 'DiscuzX 社区',
     siteLogo: '',
+    forumClosed: false,
     loaded: false,
     loading: false,
   }),
@@ -22,7 +23,7 @@ export const useSiteStore = defineStore('site', {
       this.loading = true
       try {
         const [tree, stats, site] = await Promise.all([
-          api.view.tree(),
+          api.view.tree().catch(() => []),
           api.view.stats().catch(() => null),
           api.forum.site().catch(() => null),
         ])
@@ -30,6 +31,7 @@ export const useSiteStore = defineStore('site', {
         this.stats = stats
         if (site?.site_name) this.siteName = site.site_name
         if (site && typeof site.site_logo === 'string') this.siteLogo = site.site_logo
+        this.forumClosed = site?.forum_closed === '1' || site?.forum_closed === true
         this.loaded = true
       } finally {
         this.loading = false

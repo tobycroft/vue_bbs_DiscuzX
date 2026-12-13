@@ -40,6 +40,19 @@
         </div>
       </form>
 
+      <div class="card settings-card">
+        <div class="settings-head">
+          <h3>论坛开关</h3>
+          <span class="settings-tip">关闭后普通用户无法访问论坛，仅管理员可登录并继续管理。</span>
+        </div>
+        <div class="forum-status-row">
+          <span class="forum-status-label">当前状态：<strong :class="forumClosed ? 'status-closed' : 'status-open'">{{ forumClosed ? '已关闭' : '开放中' }}</strong></span>
+          <button class="primary-btn" type="button" :disabled="forumStatusSaving" @click="setForumClosed(!forumClosed)">
+            {{ forumStatusSaving ? '处理中…' : forumClosed ? '开启论坛' : '关闭论坛' }}
+          </button>
+        </div>
+      </div>
+
       <form class="card settings-card" @submit.prevent="saveDashboardSettings">
         <div class="settings-head">
           <h3>看板数量配置</h3>
@@ -203,6 +216,8 @@ const dashboardForm = reactive(defaultDashboardSettings())
 const settingsSaving = ref(false)
 const siteForm = reactive({ site_name: '', site_logo: '' })
 const siteSaving = ref(false)
+const forumClosed = ref(false)
+const forumStatusSaving = ref(false)
 
 const forumOptions = computed(() =>
   siteStore.forumTree.flatMap((group) =>
@@ -330,6 +345,29 @@ async function saveSiteSettings() {
   }
 }
 
+async function loadForumStatus() {
+  try {
+    const data = await api.admin.forumStatus()
+    forumClosed.value = !!data?.closed
+  } catch (e) {
+    handleError(e, '论坛状态加载失败')
+  }
+}
+
+async function setForumClosed(closed) {
+  forumStatusSaving.value = true
+  try {
+    const data = await api.admin.updateForumStatus(closed)
+    forumClosed.value = !!data?.closed
+    await siteStore.load(true)
+    toast(forumClosed.value ? '论坛已关闭，仅管理员可访问' : '论坛已开放', 'success')
+  } catch (e) {
+    handleError(e, '论坛状态保存失败')
+  } finally {
+    forumStatusSaving.value = false
+  }
+}
+
 async function loadDashboardSettings() {
   try {
     const data = await api.admin.dashboardSettings()
@@ -373,6 +411,7 @@ async function checkAdmin() {
   await loadUsers(true)
   if (authError.value) return
   await loadSiteSettings()
+  await loadForumStatus()
   await loadDashboardSettings()
   checking.value = false
 }
@@ -486,6 +525,23 @@ onMounted(() => {
 .text-link {
   color: var(--color-primary);
   font-size: 13px;
+}
+.forum-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+}
+.forum-status-label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.status-open {
+  color: var(--color-primary);
+}
+.status-closed {
+  color: var(--color-danger);
 }
 .search-card {
   display: flex;

@@ -34,6 +34,7 @@ watch(() => siteStore.siteName, (name) => {
 
 <template>
   <div class="app-shell">
+    <div v-if="siteStore.forumClosed && !userStore.isAdmin" class="forum-closed-banner">论坛已关闭维护，仅管理员可访问。</div>
     <TheHeader />
     <main class="app-main">
       <RouterView />
@@ -45,6 +46,13 @@ watch(() => siteStore.siteName, (name) => {
 </template>
 
 <style scoped>
+.forum-closed-banner {
+  background: var(--color-danger);
+  color: #fff;
+  text-align: center;
+  padding: 8px 12px;
+  font-size: 13px;
+}
 .app-shell {
   min-height: 100vh;
   display: flex;

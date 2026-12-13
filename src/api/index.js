@@ -116,6 +116,8 @@ const admin = {
   updateDashboardSettings: (payload) => request.put('/admin/dashboard-settings', payload),
   siteSettings: () => request.get('/admin/site-settings'),
   updateSiteSettings: (payload) => request.put('/admin/site-settings', payload),
+  forumStatus: () => request.get('/admin/forum-status'),
+  updateForumStatus: (closed) => request.put('/admin/forum-status', { closed }),
 }
 
 const upload = {
