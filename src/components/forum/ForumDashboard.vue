@@ -293,15 +293,17 @@ onUnmounted(clearCarousel)
 .carousel-stage {
   position: relative;
   flex: 1;
-  min-height: 440px;
+  /* 高度由同一 grid 行的列表列决定（列表条数即行数），不设固定高度。
+     内部元素绝对定位，避免撑高轮播；宽度填满、超出部分由 cover 裁剪。 */
+  min-height: 0;
   background: #0f172a;
   overflow: hidden;
 }
 
 .carousel-link {
+  position: absolute;
+  inset: 0;
   display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .carousel-link img {
@@ -402,10 +404,6 @@ onUnmounted(clearCarousel)
 @media (max-width: 720px) {
   .dashboard-grid {
     grid-template-columns: 1fr;
-  }
-
-  .carousel-stage {
-    min-height: 280px;
   }
 }
 </style>

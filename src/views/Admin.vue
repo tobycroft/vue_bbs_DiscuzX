@@ -19,6 +19,20 @@
     </div>
 
     <template v-else>
+      <form class="card settings-card" @submit.prevent="saveDashboardSettings">
+        <div class="settings-head">
+          <h3>看板数量配置</h3>
+          <span class="settings-tip">分别控制首页四个看板板块的条数（1–50），轮播图高度随列表条数自动变化。</span>
+        </div>
+        <div class="settings-grid">
+          <label v-for="item in dashboardFields" :key="item.key" class="settings-field">
+            <span>{{ item.label }}</span>
+            <input v-model.number="dashboardForm[item.key]" class="small-input" type="number" min="1" max="50" />
+          </label>
+          <button class="primary-btn settings-save" type="submit" :disabled="settingsSaving">保存配置</button>
+        </div>
+      </form>
+
       <form class="card search-card" @submit.prevent="searchUsers">
         <input v-model.trim="searchQuery" class="search-input" type="search" placeholder="输入用户名或邮箱搜索用户" />
         <button class="primary-btn" type="submit" :disabled="listLoading">搜索用户</button>
@@ -152,6 +166,21 @@ const moderatorFids = reactive({})
 const creditForms = reactive({})
 const busyUids = reactive({})
 
+const dashboardFields = [
+  { key: 'dashboard_image_count', label: '轮播图片数量' },
+  { key: 'dashboard_latest_threads_count', label: '最新发帖数量' },
+  { key: 'dashboard_latest_replies_count', label: '最新回复数量' },
+  { key: 'dashboard_hot_topics_count', label: '最新热帖数量' },
+]
+const defaultDashboardSettings = () => ({
+  dashboard_image_count: 12,
+  dashboard_latest_threads_count: 12,
+  dashboard_latest_replies_count: 12,
+  dashboard_hot_topics_count: 12,
+})
+const dashboardForm = reactive(defaultDashboardSettings())
+const settingsSaving = ref(false)
+
 const forumOptions = computed(() =>
   siteStore.forumTree.flatMap((group) =>
     group.forums.flatMap((forum) => [forum, ...(forum.subForums || [])]),
@@ -242,6 +271,37 @@ async function loadUsers(reset = true) {
   }
 }
 
+async function loadDashboardSettings() {
+  try {
+    const data = await api.admin.dashboardSettings()
+    Object.assign(dashboardForm, defaultDashboardSettings(), data || {})
+  } catch (e) {
+    toast('看板配置加载失败', 'error')
+  }
+}
+
+async function saveDashboardSettings() {
+  settingsSaving.value = true
+  try {
+    const payload = {}
+    for (const item of dashboardFields) {
+      const n = Number(dashboardForm[item.key])
+      if (!Number.isInteger(n) || n < 1 || n > 50) {
+        toast(`${item.label}需为 1 到 50 之间的整数`, 'warning')
+        return
+      }
+      payload[item.key] = n
+    }
+    const data = await api.admin.updateDashboardSettings(payload)
+    Object.assign(dashboardForm, defaultDashboardSettings(), data || {})
+    toast('看板配置已保存', 'success')
+  } catch (e) {
+    handleError(e, '看板配置保存失败')
+  } finally {
+    settingsSaving.value = false
+  }
+}
+
 async function checkAdmin() {
   checking.value = true
   authError.value = ''
@@ -252,7 +312,9 @@ async function checkAdmin() {
     return
   }
   await loadUsers(true)
-  if (!authError.value) checking.value = false
+  if (authError.value) return
+  await loadDashboardSettings()
+  checking.value = false
 }
 
 function retry() {
@@ -541,5 +603,43 @@ onMounted(() => {
 .load-more {
   text-align: center;
   padding: 16px 0 4px;
+}
+.settings-card {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.settings-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.settings-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.settings-tip {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+.settings-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.settings-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.settings-field .small-input {
+  width: 96px;
+}
+.settings-save {
+  height: 34px;
 }
 </style>

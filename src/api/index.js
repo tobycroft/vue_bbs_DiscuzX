@@ -106,6 +106,8 @@ const admin = {
   revokeRole: (uid, role, fid = 0) => request.delete('/admin/roles', { params: { uid, role, fid } }),
   adjustCredits: (uid, delta, remark) =>
     request.put(`/admin/users/${uid}/credits`, { delta, remark }),
+  dashboardSettings: () => request.get('/admin/dashboard-settings'),
+  updateDashboardSettings: (payload) => request.put('/admin/dashboard-settings', payload),
 }
 
 const upload = {
