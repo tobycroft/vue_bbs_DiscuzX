@@ -20,8 +20,11 @@ const rows = ref([])
 const loading = ref(false)
 const handling = ref({})
 const auditRows = ref([])
-const threadRows = ref([])
+const pendingRows = ref([])
+const reviewedRows = ref([])
+const threadTab = ref('pending')
 const threadLoading = ref(false)
+const visibleThreads = computed(() => (threadTab.value === 'pending' ? pendingRows.value : reviewedRows.value))
 const auditSaving = ref({})
 const threadSaving = ref({})
 
@@ -92,6 +95,7 @@ async function toggleForumAudit(row) {
   try {
     const data = await api.moderation.updateForumAudit(row.fid, !row.audit_new_threads)
     row.audit_new_threads = !!data?.audit_new_threads
+    await loadThreads()
     toast('审核设置已保存', 'success')
   } catch (e) {
     toast(e?.message || '审核设置保存失败', 'error')
@@ -103,8 +107,14 @@ async function toggleForumAudit(row) {
 async function loadThreads() {
   threadLoading.value = true
   try {
-    const data = await api.moderation.threads({ status: -1, limit: 100 })
-    threadRows.value = data?.list || []
+    const [pending, approved, rejected] = await Promise.all([
+      api.moderation.threads({ status: 0, limit: 100 }),
+      api.moderation.threads({ status: 1, limit: 100 }),
+      api.moderation.threads({ status: 2, limit: 100 }),
+    ])
+    pendingRows.value = pending?.list || []
+    // 已审核 = 已通过 + 已拒绝，且后端已限定为当前启用审核的版块。
+    reviewedRows.value = [...(approved?.list || []), ...(rejected?.list || [])]
   } catch (e) {
     toast(e?.message || '帖子列表加载失败', 'error')
   } finally {
@@ -118,6 +128,9 @@ async function auditThread(row, status) {
   try {
     await api.moderation.auditThread(row.tid, status)
     row.audit_status = status
+    pendingRows.value = pendingRows.value.filter((item) => item.tid !== row.tid)
+    reviewedRows.value = [{ ...row }, ...reviewedRows.value]
+    threadTab.value = 'reviewed'
     toast('审核状态已保存', 'success')
   } catch (e) {
     toast(e?.message || '审核失败', 'error')
@@ -253,16 +266,20 @@ onMounted(() => {
         <div class="panel-head">
           <div>
             <h3>帖子审核与权限</h3>
-            <span class="panel-tip">仅显示您有权管理的版块。</span>
+            <span class="panel-tip">仅显示当前开启新帖审核、且您有权管理的版块。</span>
           </div>
           <button type="button" class="primary-btn" :disabled="threadLoading" @click="loadThreads">
             {{ threadLoading ? '刷新中…' : '刷新列表' }}
           </button>
         </div>
-        <Loading v-if="threadLoading && !threadRows.length" />
-        <div v-else-if="!threadRows.length" class="empty">暂无帖子</div>
+        <div class="thread-tabs">
+          <button type="button" class="tab-btn" :class="{ active: threadTab === 'pending' }" @click="threadTab = 'pending'">待审核（{{ pendingRows.length }}）</button>
+          <button type="button" class="tab-btn" :class="{ active: threadTab === 'reviewed' }" @click="threadTab = 'reviewed'">已审核（{{ reviewedRows.length }}）</button>
+        </div>
+        <Loading v-if="threadLoading && !visibleThreads.length" />
+        <div v-else-if="!visibleThreads.length" class="empty">{{ threadTab === 'pending' ? '暂无待审核帖子' : '暂无已审核帖子' }}</div>
         <div v-else class="thread-list">
-          <div v-for="t in threadRows" :key="t.tid" class="thread-item">
+          <div v-for="t in visibleThreads" :key="t.tid" class="thread-item">
             <div class="thread-main">
               <RouterLink :to="`/thread/${t.tid}`" class="thread-link">{{ t.title }}</RouterLink>
               <span class="section-hint">{{ t.forum_name || ('版块 ' + t.fid) }} · {{ t.author_name }} · LV{{ t.read_level || 0 }} · {{ t.dateline }}</span>
@@ -325,6 +342,9 @@ onMounted(() => {
 .switch-list, .thread-list { display: flex; flex-direction: column; gap: 10px; }
 .switch-row, .thread-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--color-border); border-radius: 4px; padding: 10px 12px; }
 .thread-item { align-items: flex-start; }
+.thread-tabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--color-border); }
+.tab-btn { border: none; border-bottom: 2px solid transparent; background: none; padding: 6px 10px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; }
+.tab-btn:hover, .tab-btn.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
 .thread-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .section-hint { color: var(--color-text-light); font-size: 12px; }
 .thread-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
