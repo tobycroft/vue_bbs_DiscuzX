@@ -34,7 +34,7 @@ watch(() => siteStore.siteName, (name) => {
 
 <template>
   <div class="app-shell">
-    <div v-if="siteStore.forumClosed && !userStore.isAdmin" class="forum-closed-banner">论坛已关闭维护，仅管理员可访问。</div>
+    <div v-if="siteStore.forumClosed" class="forum-closed-banner">论坛已经关闭{{ userStore.isAdmin || userStore.isSuperAdmin ? '，仅因你是管理员才可以查看' : '维护中，仅管理员可访问' }}。</div>
     <TheHeader />
     <main class="app-main">
       <RouterView />
