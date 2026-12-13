@@ -9,6 +9,7 @@ import { stripHtml } from '@/utils/format'
 import LikeButton from '@/components/common/LikeButton.vue'
 import Modal from '@/components/common/Modal.vue'
 import RichEditor from '@/components/common/RichEditor.vue'
+import Loading from '@/components/common/Loading.vue'
 
 const route = useRoute()
 const siteStore = useSiteStore()
@@ -17,7 +18,9 @@ const { toast } = useToast()
 
 const tid = computed(() => Number(route.params.tid))
 const data = ref(null)
-const loading = ref(false)
+const loading = ref(true)
+const threadMissing = ref(false)
+const threadError = ref('')
 const page = ref(1)
 const pageSize = 30
 
@@ -84,6 +87,9 @@ async function loadThreadMeta() {
 
 async function load() {
   loading.value = true
+  threadMissing.value = false
+  threadError.value = ''
+  data.value = null
   try {
     const result = await api.view.threadDetail(tid.value, { page: page.value, limit: pageSize })
     result.posts.forEach((p) => {
@@ -93,7 +99,13 @@ async function load() {
     await loadThreadMeta()
   } catch (e) {
     data.value = null
-    toast(e.message || '主题加载失败', 'error')
+    // 后端仅在主题确实不存在时返回 404；其余视为加载失败，避免误报“不存在”。
+    if (e?.code === 404) {
+      threadMissing.value = true
+    } else {
+      threadError.value = e?.message || '主题加载失败'
+      toast(threadError.value, 'error')
+    }
   } finally {
     loading.value = false
   }
@@ -179,7 +191,25 @@ load()
 </script>
 
 <template>
-  <div class="view-thread container" v-if="data">
+  <div class="view-thread container" v-if="loading">
+    <div class="card not-found"><Loading text="帖子加载中…" /></div>
+  </div>
+
+  <div class="view-thread container" v-else-if="threadMissing">
+    <div class="card not-found">
+      <p>抱歉，您访问的帖子不存在或已被删除。</p>
+      <RouterLink to="/" class="back-home">返回首页</RouterLink>
+    </div>
+  </div>
+
+  <div class="view-thread container" v-else-if="threadError">
+    <div class="card not-found">
+      <p>{{ threadError }}</p>
+      <button type="button" class="back-home" @click="load">重试</button>
+    </div>
+  </div>
+
+  <div class="view-thread container" v-else-if="data">
     <nav class="breadcrumb">
       <a href="/">首页</a>
       <span class="sep">›</span>
@@ -914,5 +944,11 @@ load()
   padding: 7px 18px;
   border-radius: 4px;
   display: inline-block;
+}
+
+button.back-home {
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
 }
 </style>
