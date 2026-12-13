@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { useSiteStore } from '@/stores/site'
 import DiyBanner from '../components/forum/DiyBanner.vue'
 import AnnouncementBar from '../components/forum/AnnouncementBar.vue'
+import ForumDashboard from '../components/forum/ForumDashboard.vue'
 import ForumSectionList from '../components/forum/ForumSectionList.vue'
 import SidebarStats from '../components/forum/SidebarStats.vue'
 import HotTopics from '../components/forum/HotTopics.vue'
@@ -14,6 +15,7 @@ onMounted(() => siteStore.load())
 
 <template>
   <div class="forum-index container">
+    <ForumDashboard />
     <div class="index-layout">
       <div class="main-col">
         <DiyBanner />

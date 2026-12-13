@@ -15,6 +15,7 @@ const auth = {
 const forum = {
   tree: () => request.get('/forum/tree'),
   stats: () => request.get('/forum/stats'),
+  dashboard: () => request.get('/forum/dashboard'),
   detail: (fid) => request.get(`/forum/${fid}`),
   // 游标分页：before_<order> / before_tid 为上一页最后一个值（首页留空）
   threads: (fid, { order = 'lastpost', cursor = '', beforeTid = 0, typeid = 0, digest = 0, limit = 20 } = {}) => {
@@ -264,10 +265,38 @@ const normalizeThreadDetail = (data = {}) => {
   }
 }
 
+const normalizeDashboardRow = (raw = {}) => ({
+  tid: toNum(raw.tid ?? raw.id),
+  fid: toNum(raw.fid),
+  title: toStr(raw.title),
+  typeName: toStr(raw.type_name ?? raw.typeName),
+  author: toStr(raw.author_name ?? raw.author ?? raw.lastposter),
+  time: toStr(raw.dateline ?? raw.lastpost),
+  replies: toNum(raw.replies),
+  views: toNum(raw.views),
+  likes: toNum(raw.likes),
+  heat: toNum(raw.views) + toNum(raw.likes) * 10,
+})
+
+const normalizeDashboard = (raw = {}) => ({
+  latestThreads: (raw.latest_threads ?? []).map(normalizeDashboardRow),
+  latestReplies: (raw.latest_replies ?? []).map(normalizeDashboardRow),
+  hotTopics: (raw.hot_topics ?? []).map(normalizeDashboardRow),
+  latestImages: (raw.latest_images ?? [])
+    .map((img) => ({
+      tid: toNum(img.tid ?? img.id),
+      fid: toNum(img.fid),
+      title: toStr(img.title),
+      url: toStr(img.url),
+    }))
+    .filter((img) => img.url.includes('/file/')),
+})
+
 // 视图模型适配：后端字段 → 现有页面组件所用字段
 const view = {
   tree: async () => normalizeTree(await forum.tree()),
   stats: async () => normalizeStats(await forum.stats()),
+  dashboard: async () => normalizeDashboard(await forum.dashboard()),
   forumDetail: async (fid) => normalizeForum(await forum.detail(fid)),
   forumThreads: async (fid, options = {}) => {
     const data = await forum.threads(fid, options)
