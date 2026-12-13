@@ -32,13 +32,23 @@
 
       <main class="admin-main">
         <section v-show="activePanel === 'site'" class="card settings-card">
-          <div class="settings-head"><h3>站点信息</h3><span class="settings-tip">站点名称与 Logo。</span></div>
-          <form class="settings-grid" @submit.prevent="saveSiteSettings">
-            <label class="settings-field"><span>站点名称</span><input v-model.trim="siteForm.site_name" class="small-input" type="text" maxlength="60" /></label>
-            <label class="settings-field site-logo-field"><span>Logo 地址</span><input v-model.trim="siteForm.site_logo" class="logo-input" type="text" maxlength="500" /></label>
-            <button class="primary-btn" type="submit" :disabled="siteSaving">保存站点设置</button>
+          <div class="settings-head"><h3>站点信息</h3><span class="settings-tip">站点名称、Logo 与页脚内容。</span></div>
+          <form class="settings-form" @submit.prevent="saveSiteSettings">
+            <label class="settings-row"><span class="row-label">站点名称</span><input v-model.trim="siteForm.site_name" class="wide-input" type="text" maxlength="60" /></label>
+            <div class="settings-row">
+              <span class="row-label">站点 Logo</span>
+              <div class="logo-tools">
+                <input type="file" accept="image/*" class="logo-file" :disabled="logoUploading" @change="uploadSiteLogo" />
+                <button class="small-btn" type="button" :disabled="logoUploading" @click="clearSiteLogo">清除 Logo</button>
+                <span v-if="logoUploading" class="section-hint">上传中…</span>
+                <span v-else class="section-hint">上传后保存到 AOSS，链接长期有效</span>
+              </div>
+            </div>
+            <label class="settings-row"><span class="row-label">Logo 地址</span><input v-model.trim="siteForm.site_logo" class="wide-input" type="text" maxlength="500" placeholder="也可直接填写外部图片地址；填写上传后的 Logo 时请留空" /></label>
+            <div v-if="siteForm.site_logo_preview" class="site-logo-preview"><img :src="siteForm.site_logo_preview" alt="Logo 预览" @error="onLogoError" /></div>
+            <label class="settings-row"><span class="row-label">Footer 内容</span><textarea v-model="siteForm.site_footer" class="footer-input" rows="5" maxlength="2000" placeholder="自定义页脚文字，支持换行；留空则不显示"></textarea></label>
+            <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="siteSaving">{{ siteSaving ? '保存中…' : '保存站点设置' }}</button></div>
           </form>
-          <div v-if="siteForm.site_logo" class="site-logo-preview"><img :src="siteForm.site_logo" alt="Logo 预览" @error="onLogoError" /></div>
         </section>
 
         <section v-show="activePanel === 'status'" class="card settings-card">
@@ -210,8 +220,9 @@ const dashboardFields = [
 const defaultDashboardSettings = () => ({ dashboard_image_count: 12, dashboard_latest_threads_count: 12, dashboard_latest_replies_count: 12, dashboard_hot_topics_count: 12 })
 const dashboardForm = reactive(defaultDashboardSettings())
 const settingsSaving = ref(false)
-const siteForm = reactive({ site_name: '', site_logo: '' })
+const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '' })
 const siteSaving = ref(false)
+const logoUploading = ref(false)
 const forumClosed = ref(false)
 const forumStatusSaving = ref(false)
 const forumLevels = ref([])
@@ -263,11 +274,51 @@ async function loadUsers(reset = true) {
   } catch (e) { if (reset) users.value = []; hasMore.value = false; handleError(e, '用户列表加载失败') } finally { listLoading.value = false }
 }
 function onLogoError(event) { event.target.style.display = 'none' }
-async function loadSiteSettings() { try { const data = await api.admin.siteSettings(); siteForm.site_name = data?.site_name || ''; siteForm.site_logo = data?.site_logo || '' } catch (e) { toast('站点设置加载失败', 'error') } }
+async function uploadSiteLogo(event) {
+  const input = event.target
+  const file = input.files && input.files[0]
+  if (!file) return
+  if (!file.type.startsWith('image/')) { toast('请选择图片文件', 'warning'); input.value = ''; return }
+  if (file.size > 10 * 1024 * 1024) { toast('Logo 图片不能超过 10MB', 'warning'); input.value = ''; return }
+  logoUploading.value = true
+  try {
+    const data = await api.upload.image(file)
+    siteForm.site_logo_hash = data?.hash || ''
+    siteForm.site_logo = ''
+    siteForm.site_logo_preview = data?.url || data?.detail || ''
+    toast('Logo 已上传到 AOSS，保存后生效', 'success')
+  } catch (e) {
+    handleError(e, 'Logo 上传失败')
+  } finally {
+    logoUploading.value = false
+    input.value = ''
+  }
+}
+function clearSiteLogo() { siteForm.site_logo = ''; siteForm.site_logo_hash = ''; siteForm.site_logo_preview = '' }
+async function loadSiteSettings() {
+  try {
+    const data = await api.admin.siteSettings()
+    siteForm.site_name = data?.site_name || ''
+    siteForm.site_logo = data?.site_logo || ''
+    siteForm.site_logo_hash = data?.site_logo_hash || ''
+    siteForm.site_logo_preview = data?.site_logo || ''
+    siteForm.site_footer = data?.site_footer || ''
+  } catch (e) { toast('站点设置加载失败', 'error') }
+}
 async function saveSiteSettings() {
   if (!siteForm.site_name) { toast('请填写站点名称', 'warning'); return }
   siteSaving.value = true
-  try { const data = await api.admin.updateSiteSettings({ site_name: siteForm.site_name, site_logo: siteForm.site_logo }); siteForm.site_name = data?.site_name || siteForm.site_name; siteForm.site_logo = data?.site_logo || ''; await siteStore.load(true); toast('站点设置已保存', 'success') } catch (e) { handleError(e, '站点设置保存失败') } finally { siteSaving.value = false }
+  try {
+    const payload = { site_name: siteForm.site_name, site_logo: siteForm.site_logo_hash ? '' : siteForm.site_logo, site_logo_hash: siteForm.site_logo_hash, site_footer: siteForm.site_footer }
+    const data = await api.admin.updateSiteSettings(payload)
+    siteForm.site_name = data?.site_name || siteForm.site_name
+    siteForm.site_logo_hash = data?.site_logo_hash || ''
+    siteForm.site_logo = data?.site_logo_hash ? '' : (data?.site_logo || '')
+    siteForm.site_logo_preview = data?.site_logo || ''
+    siteForm.site_footer = data?.site_footer || ''
+    await siteStore.load(true)
+    toast('站点设置已保存', 'success')
+  } catch (e) { handleError(e, '站点设置保存失败') } finally { siteSaving.value = false }
 }
 async function loadForumStatus() { try { const data = await api.admin.forumStatus(); forumClosed.value = !!data?.closed } catch (e) { handleError(e, '论坛状态加载失败') } }
 async function setForumClosed(closed) {
@@ -391,9 +442,15 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .settings-grid { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .settings-field { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
 .settings-field .small-input { width: 96px; }
-.site-logo-field { flex: 1; min-width: 240px; }
-.logo-input { flex: 1; height: 34px; border: 1px solid var(--color-border); border-radius: 4px; padding: 0 10px; }
+.settings-form { display: flex; flex-direction: column; gap: 12px; }
+.settings-row { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
+.row-label { font-weight: 600; color: var(--color-text); }
+.wide-input { width: 100%; max-width: 560px; height: 34px; border: 1px solid var(--color-border); border-radius: 4px; padding: 0 10px; background: #fff; box-sizing: border-box; outline: none; }
+.footer-input { width: 100%; max-width: 720px; border: 1px solid var(--color-border); border-radius: 4px; padding: 8px 10px; font-size: 13px; line-height: 1.7; resize: vertical; background: #fff; color: var(--color-text); box-sizing: border-box; outline: none; }
+.logo-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.logo-file { max-width: 320px; font-size: 12px; }
 .site-logo-preview img { max-height: 60px; max-width: 240px; margin-top: 10px; }
+.settings-actions { display: flex; justify-content: flex-start; }
 .forum-status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
 .status-open { color: var(--color-primary); }
 .status-closed { color: var(--color-danger); }

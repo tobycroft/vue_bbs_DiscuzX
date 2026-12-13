@@ -8,6 +8,7 @@ export const useSiteStore = defineStore('site', {
     stats: null, // { threads, posts, members, todayPosts, hotTopics, online, announcements }
     siteName: 'DiscuzX 社区',
     siteLogo: '',
+    siteFooter: '',
     forumClosed: false,
     loaded: false,
     loading: false,
@@ -31,6 +32,7 @@ export const useSiteStore = defineStore('site', {
         this.stats = stats
         if (site?.site_name) this.siteName = site.site_name
         if (site && typeof site.site_logo === 'string') this.siteLogo = site.site_logo
+        if (site && typeof site.site_footer === 'string') this.siteFooter = site.site_footer
         this.forumClosed = site?.forum_closed === '1' || site?.forum_closed === true
         this.loaded = true
       } finally {

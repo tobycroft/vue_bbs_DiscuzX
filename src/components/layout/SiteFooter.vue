@@ -9,13 +9,7 @@ const fixed = (value) => Number(value || 0).toFixed(4)
 <template>
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="copyright">
-        <p>Copyright © 2001-2026 {{ siteStore.siteName }}. All Rights Reserved.</p>
-        <p class="powered">
-          Powered by <a href="https://github.com/tobycroft/go_bbs_DiscuzX" target="_blank" rel="noopener">Go DiscuzX</a>
-          &nbsp;|&nbsp; <a href="https://github.com/tobycroft/vue_bbs_DiscuzX" target="_blank" rel="noopener">Vue 前端项目</a>
-        </p>
-      </div>
+      <div v-if="siteStore.siteFooter" class="copyright">{{ siteStore.siteFooter }}</div>
       <div class="perf-info">
         处理时间 {{ fixed(pagePerf.processTime) }} 秒 · SQL 执行 {{ fixed(pagePerf.sqlTime) }} 秒
       </div>
@@ -38,12 +32,9 @@ const fixed = (value) => Number(value || 0).toFixed(4)
   text-align: center;
 }
 
-.copyright p {
+.copyright {
+  white-space: pre-line;
   line-height: 1.8;
-}
-
-.powered a {
-  color: var(--color-primary);
 }
 
 .perf-info {
