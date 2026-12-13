@@ -69,7 +69,7 @@
         </section>
 
         <section v-show="activePanel === 'collector'" class="card settings-card">
-          <div class="settings-head"><h3>采集器配置</h3><span class="settings-tip">控制采集器写入接口；令牌不回显明文。</span></div>
+          <div class="settings-head"><h3>采集器配置</h3><span class="settings-tip">控制采集器写入接口；可查看当前令牌，修改后请同步采集端。</span></div>
           <form class="settings-form" @submit.prevent="saveCollectorSettings">
             <div class="settings-row">
               <span class="row-label">写入状态</span>
@@ -78,7 +78,7 @@
                 <span class="section-hint">{{ collectorForm.token_configured ? '当前已配置令牌' : '当前未配置令牌，写入会被拒绝' }}</span>
               </div>
             </div>
-            <label class="settings-row"><span class="row-label">共享令牌</span><input v-model.trim="collectorForm.token" class="wide-input" type="password" maxlength="128" autocomplete="new-password" placeholder="留空保持当前令牌；新令牌需 8~128 字符" /></label>
+            <label class="settings-row"><span class="row-label">共享令牌</span><input v-model.trim="collectorForm.token" class="wide-input" type="text" maxlength="128" autocomplete="off" placeholder="可直接查看/修改；新令牌需 8~128 字符" /></label>
             <div class="settings-row">
               <span class="row-label">清除令牌</span>
               <label class="inline-check"><input v-model="collectorForm.clear_token" type="checkbox" /> 清空后台令牌（部署环境也未配置时采集器将被拒绝）</label>
@@ -374,7 +374,7 @@ async function loadCollectorSettings() {
     const data = await api.admin.collectorSettings()
     collectorForm.enabled = data?.enabled !== false
     collectorForm.token_configured = !!data?.token_configured
-    collectorForm.token = ''
+    collectorForm.token = data?.token || ''
     collectorForm.clear_token = false
   } catch (e) { handleError(e, '采集器配置加载失败') }
 }
@@ -388,7 +388,7 @@ async function saveCollectorSettings() {
     })
     collectorForm.enabled = data?.enabled !== false
     collectorForm.token_configured = !!data?.token_configured
-    collectorForm.token = ''
+    collectorForm.token = data?.token || ''
     collectorForm.clear_token = false
     toast('采集器配置已保存', 'success')
   } catch (e) { handleError(e, '采集器配置保存失败') } finally { collectorSaving.value = false }
