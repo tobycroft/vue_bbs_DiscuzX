@@ -2,85 +2,110 @@
   <div class="search-page container">
     <div class="search-head card">
       <SearchBar :fid="fid" :placeholder="fid ? '搜索本版块主题…' : '搜索全站主题…'" class="search-main" />
-      <Tabs
-        v-if="!fid"
-        v-model="scope"
-        :tabs="[{ value: 'forum', label: '版块内搜索（全站搜索即将上线）' }]"
-        class="search-tabs"
-      />
+      <div class="search-scope">{{ fid ? '当前版块内搜索' : '全站主题搜索' }}</div>
     </div>
 
     <div class="search-result card">
       <Loading v-if="loading" />
       <template v-else>
-        <EmptyState v-if="!results.length && searched" text="没有找到相关主题" />
-        <EmptyState v-if="!searched" text="输入关键词开始搜索" />
-        <ul v-else class="result-list">
-          <li v-for="t in results" :key="t.tid" class="result-row">
-            <TopicTypeTag :sticky="t.displayorder || 0" :digest="t.digest || 0" />
-            <router-link :to="`/thread/${t.tid}`" class="result-title">{{ t.title }}</router-link>
-            <span class="result-forum">{{ t.forum_name }}</span>
-            <span class="result-time">{{ relativeTime(t.lastpost || t.dateline) }}</span>
-          </li>
-        </ul>
+        <div v-if="error" class="search-error">{{ error }}</div>
+        <EmptyState v-else-if="!searched" text="输入关键词开始搜索" />
+        <EmptyState v-else-if="!results.length" text="没有找到相关主题" />
+        <template v-else>
+          <ul class="result-list">
+            <li v-for="t in results" :key="t.tid" class="result-row">
+              <div class="result-main">
+                <RouterLink :to="`/thread/${t.tid}`" class="result-title">{{ t.title }}</RouterLink>
+                <div class="result-meta">
+                  <span>作者：{{ t.author_name || t.author || '匿名' }}</span>
+                  <span>回复 {{ t.replies || 0 }}</span>
+                  <span>浏览 {{ t.views || 0 }}</span>
+                  <span>{{ relativeTime(t.dateline || t.lastpost) }}</span>
+                </div>
+              </div>
+              <span v-if="t.forum_name" class="result-forum">{{ t.forum_name }}</span>
+              <span v-if="t.score" class="result-score">相关度 {{ t.score }}</span>
+            </li>
+          </ul>
+          <div v-if="hasMore" class="load-more">
+            <button type="button" class="load-more-btn" @click="loadMore">加载更多</button>
+          </div>
+        </template>
       </template>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, RouterLink } from 'vue-router'
 import api from '@/api'
 import { relativeTime } from '@/utils/format'
 import SearchBar from '@/components/common/SearchBar.vue'
-import Tabs from '@/components/common/Tabs.vue'
-import TopicTypeTag from '@/components/common/TopicTypeTag.vue'
 import Loading from '@/components/common/Loading.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
-const router = useRouter()
 
-const fid = ref(Number(route.query.fid) || '')
-const scope = ref('forum')
-const keyword = ref(String(route.query.keyword || ''))
+const pageSize = 20
+const fid = computed(() => Number(route.query.fid) || 0)
+const keyword = computed(() => String(route.query.keyword || '').trim())
 const results = ref([])
 const loading = ref(false)
 const searched = ref(false)
+const error = ref('')
+const hasMore = ref(false)
+const beforeTid = ref(0)
 
-onMounted(() => {
-  if (route.query.keyword) doSearch()
-})
+function resetResults() {
+  results.value = []
+  searched.value = false
+  error.value = ''
+  hasMore.value = false
+  beforeTid.value = 0
+}
 
-watch(
-  () => route.query,
-  (q) => {
-    fid.value = Number(q.fid) || ''
-    keyword.value = String(q.keyword || '')
-    if (q.keyword) doSearch()
-  },
-)
-
-async function doSearch() {
+async function doSearch(reset = true) {
+  if (!keyword.value) {
+    resetResults()
+    return
+  }
+  if (reset) beforeTid.value = 0
   loading.value = true
   searched.value = true
+  error.value = ''
   try {
-    let list
-    if (fid.value) {
-      const data = await api.search.forum(fid.value, keyword.value)
-      list = data?.list || data || []
-    } else {
-      // 全站搜索待搜索引擎接入；暂回退到版块内接口聚合提示
-      list = []
-    }
-    results.value = list
-  } catch {
+    const data = fid.value
+      ? await api.search.forum(fid.value, keyword.value, { beforeTid: beforeTid.value, limit: pageSize })
+      : await api.search.all(keyword.value, { fid: 0, beforeTid: beforeTid.value, limit: pageSize })
+    const list = data?.list || []
+    results.value = reset ? list : [...results.value, ...list]
+    hasMore.value = !!data?.has_more
+    const last = results.value[results.value.length - 1]
+    beforeTid.value = hasMore.value && last ? Number(last.tid) || 0 : 0
+  } catch (e) {
     results.value = []
+    hasMore.value = false
+    error.value = e.message || '搜索失败，请稍后重试'
   } finally {
     loading.value = false
   }
 }
+
+function loadMore() {
+  if (!loading.value && hasMore.value) doSearch(false)
+}
+
+onMounted(() => {
+  if (keyword.value) doSearch(true)
+})
+
+watch(
+  () => route.query,
+  () => {
+    doSearch(true)
+  },
+)
 </script>
 
 <style scoped>
@@ -93,12 +118,22 @@ async function doSearch() {
 .search-main {
   max-width: 520px;
 }
-.search-tabs {
-  margin-top: 12px;
+.search-scope {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
 }
 .search-result {
   padding: 16px;
   min-height: 300px;
+}
+.search-error {
+  padding: 16px;
+  background: #fff1f0;
+  border: 1px solid #ffa39e;
+  border-radius: 4px;
+  color: var(--color-danger);
+  font-size: 13px;
 }
 .result-list {
   list-style: none;
@@ -108,25 +143,55 @@ async function doSearch() {
 .result-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 0;
+  gap: 12px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--color-border-light);
 }
-.result-title {
+.result-main {
   flex: 1;
   min-width: 0;
+}
+.result-title {
+  display: block;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.result-forum {
+.result-title:hover {
+  color: var(--color-primary);
+}
+.result-meta {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 6px;
   font-size: 12px;
   color: var(--color-text-secondary);
-  flex-shrink: 0;
 }
-.result-time {
+.result-forum,
+.result-score {
   font-size: 12px;
   color: var(--color-text-light);
   flex-shrink: 0;
+}
+.load-more {
+  text-align: center;
+  padding-top: 16px;
+}
+.load-more-btn {
+  border: 1px solid var(--color-border);
+  background: #fff;
+  border-radius: 4px;
+  padding: 6px 18px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.load-more-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 </style>

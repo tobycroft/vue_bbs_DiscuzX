@@ -5,6 +5,10 @@ import api from '@/api'
 import { useSiteStore } from '@/stores/site'
 import { useUserStore } from '@/stores/user'
 import { useToast } from '@/components/common/useToast'
+import { stripHtml } from '@/utils/format'
+import LikeButton from '@/components/common/LikeButton.vue'
+import Modal from '@/components/common/Modal.vue'
+import RichEditor from '@/components/common/RichEditor.vue'
 
 const route = useRoute()
 const siteStore = useSiteStore()
@@ -17,6 +21,13 @@ const loading = ref(false)
 const page = ref(1)
 const pageSize = 30
 
+const permission = ref({ can_edit: false, can_moderate: false })
+const likeState = reactive({ liked: false, count: 0 })
+
+const editVisible = ref(false)
+const editSaving = ref(false)
+const editForm = reactive({ title: '', contentHtml: '' })
+
 function findForumInTree(fid) {
   for (const group of siteStore.forumTree) {
     const hit = group.forums.find((f) => f.id === fid) || group.forums.flatMap((f) => f.subForums || []).find((f) => f.id === fid)
@@ -28,28 +39,6 @@ function findForumInTree(fid) {
 const forum = computed(() => findForumInTree(data.value?.info?.fid || 0).forum)
 const sectionName = computed(() => findForumInTree(data.value?.info?.fid || 0).sectionName)
 const floors = computed(() => data.value?.posts || [])
-
-const votes = reactive({})
-function initVotes() {
-  Object.keys(votes).forEach((k) => delete votes[k])
-  floors.value.forEach((p) => {
-    votes[p.pid] = { support: p.support ?? 0, oppose: p.oppose ?? 0, my: null }
-  })
-}
-watch(data, initVotes, { immediate: true })
-
-function toggleVote(post, type) {
-  const v = votes[post.pid]
-  if (!v) return
-  if (v.my === type) {
-    v[type] = Math.max(0, v[type] - 1)
-    v.my = null
-    return
-  }
-  if (v.my) v[v.my] = Math.max(0, v[v.my] - 1)
-  v[type] += 1
-  v.my = type
-}
 
 const totalReplies = computed(() => data.value?.info.replies || 0)
 const totalPages = computed(() => Math.max(1, data.value?.pageCount || 1))
@@ -70,6 +59,29 @@ const floorLabel = (floor) => {
   return map[floor] || `${floor} 楼`
 }
 
+async function loadThreadMeta() {
+  if (!data.value) return
+  try {
+    const p = await api.thread.permission(tid.value)
+    permission.value = { can_edit: !!p?.can_edit, can_moderate: !!p?.can_moderate }
+  } catch {
+    permission.value = { can_edit: false, can_moderate: false }
+  }
+  if (!userStore.isLogin) {
+    likeState.liked = false
+    likeState.count = data.value.info.likes || 0
+    return
+  }
+  try {
+    const status = await api.thread.likeStatus(1, tid.value)
+    likeState.liked = !!status?.liked
+    likeState.count = Number(status?.count ?? data.value.info.likes ?? 0)
+  } catch {
+    likeState.liked = false
+    likeState.count = data.value.info.likes || 0
+  }
+}
+
 async function load() {
   loading.value = true
   try {
@@ -78,6 +90,7 @@ async function load() {
       p.floor = (page.value - 1) * pageSize + p.floor
     })
     data.value = result
+    await loadThreadMeta()
   } catch (e) {
     data.value = null
     toast(e.message || '主题加载失败', 'error')
@@ -93,20 +106,54 @@ function goPage(p) {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-const replyText = ref('')
+function openEdit(post) {
+  if (!permission.value.can_edit || post.floor !== 1 || !data.value) return
+  editForm.title = data.value.info.title || ''
+  editForm.contentHtml = post.contentHtml || ''
+  editVisible.value = true
+}
+
+async function submitEdit() {
+  const title = editForm.title.trim()
+  if (!title) {
+    toast('标题不能为空', 'warning')
+    return
+  }
+  if (!stripHtml(editForm.contentHtml, 100) && !/<img\b/i.test(editForm.contentHtml)) {
+    toast('正文内容不能为空', 'warning')
+    return
+  }
+  editSaving.value = true
+  try {
+    await api.thread.update(tid.value, {
+      title,
+      content_html: editForm.contentHtml,
+    })
+    editVisible.value = false
+    toast('已保存', 'success')
+    await load()
+  } catch (e) {
+    toast(e.message || '保存失败', 'error')
+  } finally {
+    editSaving.value = false
+  }
+}
+
+const replyHtml = ref('<p><br></p>')
 const replying = ref(false)
 async function submitReply() {
-  const text = replyText.value.trim()
-  if (!text) return
   if (!userStore.isLogin) {
     toast('请先登录后再回复', 'warning')
     return
   }
+  if (!stripHtml(replyHtml.value, 100) && !/<img\b/i.test(replyHtml.value)) {
+    toast('回复内容不能为空', 'warning')
+    return
+  }
   replying.value = true
   try {
-    const safe = text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-    await api.thread.reply(tid.value, { content_html: `<p>${safe.replace(/\n/g, '<br>')}</p>` })
-    replyText.value = ''
+    await api.thread.reply(tid.value, { content_html: replyHtml.value })
+    replyHtml.value = '<p><br></p>'
     toast('回复成功', 'success')
     await load()
   } catch (e) {
@@ -119,6 +166,9 @@ async function submitReply() {
 watch(() => route.params.tid, () => {
   page.value = 1
   load()
+})
+watch(() => userStore.isLogin, () => {
+  if (data.value) loadThreadMeta()
 })
 watch(() => siteStore.loaded, () => {
   if (data.value && !forum.value) siteStore.load()
@@ -156,9 +206,12 @@ load()
           <span>回复 {{ data.info.replies }}</span>
         </div>
         <div class="meta-right">
-          <a href="#" class="head-act">👍 赞 {{ data.info.likes }}</a>
-          <a href="#" class="head-act">⭐ 收藏 {{ data.info.favCount }}</a>
-          <a href="#" class="head-act">分享</a>
+          <LikeButton
+            v-model:liked="likeState.liked"
+            v-model:count="likeState.count"
+            :like-type="1"
+            :item-id="tid"
+          />
           <a href="#quick-reply" class="head-act head-act-primary">回复</a>
         </div>
       </div>
@@ -167,11 +220,13 @@ load()
     <div class="post-list">
       <div v-for="post in floors" :key="post.pid" class="card post-item" :id="`pid-${post.pid}`">
         <div class="post-left">
-          <div class="author-avatar">
+          <RouterLink :to="`/space/${post.author.uid}`" class="author-avatar" :title="`访问 ${post.author.name} 的个人空间`">
             <img :src="post.author.avatar" :alt="post.author.name" />
             <span v-if="post.author.online" class="online-dot" title="在线"></span>
-          </div>
-          <a href="#" class="author-name" :style="{ color: post.author.color }">{{ post.author.name }}</a>
+          </RouterLink>
+          <RouterLink :to="`/space/${post.author.uid}`" class="author-name" :style="{ color: post.author.color }">
+            {{ post.author.name }}
+          </RouterLink>
           <div class="author-group" :style="{ color: post.author.color }">{{ post.author.group }}</div>
           <div class="author-level">
             <span class="level-name">{{ post.author.levelName }}</span>
@@ -225,24 +280,13 @@ load()
           <div class="post-actions">
             <div class="post-acts-left">
               <a href="#quick-reply" class="post-act">回复</a>
-              <a href="#" class="post-act">引用</a>
-              <a href="#" class="post-act">编辑</a>
-              <a href="#" class="post-act">举报</a>
+              <button
+                v-if="post.floor === 1 && permission.can_edit"
+                type="button"
+                class="post-act link-btn"
+                @click="openEdit(post)"
+              >编辑</button>
               <span v-if="post.locked" class="post-locked">🔒 已锁定</span>
-            </div>
-            <div class="vote-box" v-if="votes[post.pid]">
-              <button
-                type="button"
-                class="vote-btn vote-support"
-                :class="{ active: votes[post.pid].my === 'support' }"
-                @click="toggleVote(post, 'support')"
-              >👍 支持 <em>{{ votes[post.pid].support }}</em></button>
-              <button
-                type="button"
-                class="vote-btn vote-oppose"
-                :class="{ active: votes[post.pid].my === 'oppose' }"
-                @click="toggleVote(post, 'oppose')"
-              >👎 反对 <em>{{ votes[post.pid].oppose }}</em></button>
             </div>
           </div>
         </div>
@@ -261,29 +305,41 @@ load()
     <div class="card quick-reply" id="quick-reply">
       <div class="block-header">
         <div class="block-title"><span class="title-icon">💬</span><span>快速回复</span></div>
-        <a href="#" class="block-more">高级模式 ›</a>
+        <span v-if="!userStore.isLogin" class="reply-login-tip">请先登录后再发表回复</span>
       </div>
       <div class="reply-body">
-        <div class="reply-toolbar">
-          <button class="tool-btn" type="button">B</button>
-          <button class="tool-btn" type="button">I</button>
-          <button class="tool-btn" type="button">U</button>
-          <button class="tool-btn" type="button">图片</button>
-          <button class="tool-btn" type="button">表情</button>
-          <button class="tool-btn" type="button">代码</button>
-        </div>
-        <textarea
-          v-model="replyText"
-          class="reply-input"
+        <RichEditor
+          v-model="replyHtml"
+          compact
+          height="160px"
           placeholder="来说两句吧，友善评论，理性交流～"
-          rows="4"
-        ></textarea>
+        />
         <div class="reply-actions">
-          <label class="reply-check"><input type="checkbox" /> 回复后通知我</label>
-          <button class="reply-submit" :disabled="replying" @click="submitReply">{{ replying ? '发表中…' : '发表回复' }}</button>
+          <button class="reply-submit" type="button" :disabled="replying" @click="submitReply">
+            {{ replying ? '发表中…' : '发表回复' }}
+          </button>
         </div>
       </div>
     </div>
+
+    <Modal v-model:visible="editVisible" title="编辑主题" width="720px">
+      <div class="edit-form">
+        <div class="edit-field">
+          <label class="field-label" for="edit-title">标题</label>
+          <input id="edit-title" v-model.trim="editForm.title" type="text" class="form-input" maxlength="90" />
+        </div>
+        <div class="edit-field">
+          <label class="field-label">首帖正文</label>
+          <RichEditor v-model="editForm.contentHtml" height="260px" placeholder="请输入正文" />
+        </div>
+      </div>
+      <template #footer>
+        <button class="btn-plain" type="button" @click="editVisible = false">取消</button>
+        <button class="btn-primary" type="button" :disabled="editSaving" @click="submitEdit">
+          {{ editSaving ? '保存中…' : '保存修改' }}
+        </button>
+      </template>
+    </Modal>
 
     <div v-if="forum" class="back-forum">
       <RouterLink :to="`/forum/${forum.id}`" class="back-link">← 返回「{{ forum.name }}」</RouterLink>
@@ -438,6 +494,7 @@ load()
 }
 
 .author-avatar {
+  display: block;
   position: relative;
   width: 90px;
   height: 90px;
@@ -682,51 +739,20 @@ load()
   gap: 14px;
 }
 
-.vote-box {
-  display: flex;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.vote-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 3px;
-  background: #fff;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.vote-btn em {
-  font-style: normal;
-  font-weight: 600;
-}
-
-.vote-support:hover,
-.vote-support.active {
-  border-color: var(--color-success);
-  color: var(--color-success);
-  background: #f6ffed;
-}
-
-.vote-oppose:hover,
-.vote-oppose.active {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-  background: #fff1f0;
-}
-
 .post-act {
   color: var(--color-text-secondary);
 }
 
 .post-act:hover {
   color: var(--color-primary);
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 12px;
+  cursor: pointer;
 }
 
 .post-locked {
@@ -792,59 +818,19 @@ load()
   padding: 12px 18px;
 }
 
-.reply-toolbar {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.tool-btn {
-  border: 1px solid var(--color-border);
-  background: #fff;
-  padding: 3px 10px;
+.reply-login-tip {
   font-size: 12px;
-  border-radius: 3px;
-  cursor: pointer;
-  color: var(--color-text-secondary);
-}
-
-.tool-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.reply-input {
-  width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  padding: 10px;
-  font-size: 13px;
-  line-height: 1.6;
-  resize: vertical;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.reply-input:focus {
-  border-color: var(--color-primary);
+  color: var(--color-warning);
 }
 
 .reply-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 10px;
 }
 
-.reply-check {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.reply-submit {
+.reply-submit,
+.btn-primary {
   background: var(--color-primary);
   color: #fff;
   border: none;
@@ -855,8 +841,51 @@ load()
   cursor: pointer;
 }
 
-.reply-submit:hover {
+.reply-submit:hover,
+.btn-primary:hover {
   background: var(--color-primary-dark);
+}
+
+.reply-submit:disabled,
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-plain {
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text-secondary);
+  padding: 7px 18px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edit-field + .edit-field {
+  margin-top: 14px;
+}
+
+.field-label {
+  display: block;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-input {
+  width: 100%;
+  height: 38px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: var(--color-primary);
 }
 
 .back-forum {

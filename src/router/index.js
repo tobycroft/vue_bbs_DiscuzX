@@ -10,6 +10,7 @@ import UserCenter from '@/views/UserCenter.vue'
 import UserSpace from '@/views/UserSpace.vue'
 import Search from '@/views/Search.vue'
 import Notifications from '@/views/Notifications.vue'
+import Admin from '@/views/Admin.vue'
 import NotFound from '@/views/NotFound.vue'
 
 const routes = [
@@ -72,6 +73,12 @@ const routes = [
     name: 'Search',
     component: Search,
     meta: { title: '搜索' },
+  },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: Admin,
+    meta: { title: '管理后台', requiresAuth: true },
   },
   {
     path: '/:pathMatch(.*)*',

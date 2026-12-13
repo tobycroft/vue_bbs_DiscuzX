@@ -28,6 +28,9 @@ const forum = {
 const thread = {
   detail: (tid, { page = 1, limit = 20 } = {}) =>
     request.get(`/thread/${tid}`, { params: { page, limit } }),
+  permission: (tid) => request.get(`/thread/${tid}/permission`),
+  likeStatus: (likeType, itemId) =>
+    request.get('/interact/like/status', { params: { like_type: likeType, item_id: itemId } }),
   create: (payload) => request.post('/thread', payload),
   update: (tid, payload) => request.put(`/thread/${tid}`, payload),
   remove: (tid) => request.delete(`/thread/${tid}`),
@@ -40,6 +43,14 @@ const thread = {
 const user = {
   profile: () => request.get('/user/profile'),
   updateProfile: (payload) => request.put('/user/profile', payload),
+  updateEmail: (email) => request.put('/user/account/email', { email }),
+  updatePassword: (oldPassword, newPassword) =>
+    request.put('/user/account/password', { old_password: oldPassword, new_password: newPassword }),
+  privacy: () => request.get('/user/privacy'),
+  updatePrivacy: (payload) => request.put('/user/privacy', payload),
+  history: (params) => request.get('/user/history', { params }),
+  clearHistory: () => request.delete('/user/history'),
+  clearHistoryOne: (tid) => request.delete(`/user/history/${tid}`),
   avatar: (file) => {
     const form = new FormData()
     form.append('file', file)
@@ -54,8 +65,10 @@ const user = {
   favorites: (params) => request.get('/user/favorites', { params }),
   friends: (params) => request.get('/user/friends', { params }),
   friendApplies: () => request.get('/user/friend_applies'),
+  sentFriendApplies: () => request.get('/user/friend_applies/sent'),
   pokes: (params) => request.get('/user/pokes', { params }),
   credits: (params) => request.get('/user/credits', { params }),
+  creditsSummary: () => request.get('/user/credits/summary'),
   notifications: (params) => request.get('/user/notifications', { params }),
   notifyUnread: () => request.get('/user/notifications/unread'),
   notifyRead: (id) => request.put(`/user/notifications/${id}/read`),
@@ -74,6 +87,27 @@ const interact = {
   friendRemove: (uid) => request.delete(`/interact/friend/${uid}`),
 }
 
+const chat = {
+  messages: (peerUid, { beforeId = 0, limit = 30 } = {}) =>
+    request.get('/chat/messages', { params: { peer_uid: peerUid, before_id: beforeId, limit } }),
+  send: (peerUid, content) => request.post('/chat/message', { peer_uid: peerUid, content }),
+  wsUrl: () => {
+    const override = import.meta.env.VITE_WS_URL
+    if (override) return override
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    return `${protocol}//${window.location.host}/ws`
+  },
+}
+
+const admin = {
+  users: (params) => request.get('/admin/users', { params }),
+  roles: (uid) => request.get('/admin/roles', { params: { uid } }),
+  assignRole: (uid, role, fid = 0) => request.post('/admin/roles', { uid, role, fid }),
+  revokeRole: (uid, role, fid = 0) => request.delete('/admin/roles', { params: { uid, role, fid } }),
+  adjustCredits: (uid, delta, remark) =>
+    request.put(`/admin/users/${uid}/credits`, { delta, remark }),
+}
+
 const upload = {
   // 编辑器图片上传：返回 { url(临时地址), hash }
   image: (file) => {
@@ -84,7 +118,8 @@ const upload = {
 }
 
 const search = {
-  // 版块内搜索（全站搜索待搜索引擎接入后开放）
+  all: (keyword, { fid = 0, beforeTid = 0, limit = 20 } = {}) =>
+    request.get('/search', { params: { keyword, fid, before_tid: beforeTid, limit } }),
   forum: (fid, keyword, { beforeTid = 0, limit = 20 } = {}) =>
     request.get(`/search/forum/${fid}`, { params: { keyword, before_tid: beforeTid, limit } }),
 }
@@ -305,4 +340,4 @@ const view = {
   threadDetail: async (tid, options = {}) => normalizeThreadDetail(await thread.detail(tid, options)),
 }
 
-export default { auth, forum, thread, user, interact, upload, search, view }
+export default { auth, forum, thread, user, interact, chat, admin, upload, search, view }

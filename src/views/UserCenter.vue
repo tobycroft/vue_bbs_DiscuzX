@@ -77,6 +77,36 @@
           </ul>
         </section>
 
+        <!-- 浏览历史 -->
+        <section v-else-if="activeTab === 'history'" class="card uc-panel">
+          <div class="panel-head">
+            <h3>浏览历史</h3>
+            <button
+              class="btn btn-ghost btn-small"
+              :disabled="historyLoading || !historyRows.length"
+              @click="clearAllHistory"
+            >
+              清空
+            </button>
+          </div>
+          <Loading v-if="historyLoading && !historyRows.length" />
+          <EmptyState v-else-if="!historyRows.length" text="暂无浏览历史" />
+          <ul v-else class="item-list">
+            <li v-for="h in historyRows" :key="h.tid" class="item-row">
+              <router-link :to="`/thread/${h.tid}`" class="item-title">
+                {{ h.title || `#${h.tid}` }}
+              </router-link>
+              <span class="item-meta">{{ h.author_name || '匿名' }} · {{ relativeTime(h.dateline) }}</span>
+              <button class="btn-mini ghost" @click="clearOneHistory(h)">删除</button>
+            </li>
+          </ul>
+          <div v-if="historyHasMore" class="load-more">
+            <button class="btn btn-ghost btn-small" :disabled="historyLoading" @click="loadHistory({ more: true })">
+              {{ historyLoading ? '加载中…' : '加载更多' }}
+            </button>
+          </div>
+        </section>
+
         <!-- 好友 -->
         <section v-else-if="activeTab === 'friends'" class="card uc-panel">
           <h3>我的好友</h3>
@@ -88,16 +118,31 @@
                 <Avatar :url="f.friend_avatar" :name="f.friend_name" size="lg" />
                 <span class="friend-name">{{ f.friend_name }}</span>
               </router-link>
-              <button class="friend-remove" @click="removeFriend(f)">移除</button>
+              <div class="friend-actions">
+                <button class="btn-mini" @click="openChat(f)">聊天</button>
+                <button class="friend-remove" @click="removeFriend(f)">移除</button>
+              </div>
             </li>
           </ul>
-          <div v-if="applies.length" class="apply-block">
+          <div class="apply-block">
             <h4>收到的申请（{{ applies.length }}）</h4>
+            <p v-if="!applies.length" class="apply-empty">暂无收到的申请</p>
             <div v-for="a in applies" :key="a.id" class="apply-row">
-              <b>{{ a.apply_name || `uid:${a.uid}` }}</b>
+              <router-link :to="`/space/${a.uid}`">{{ a.apply_name || `uid:${a.uid}` }}</router-link>
               <span class="apply-msg">{{ a.message }}</span>
               <button class="btn-mini" @click="acceptApply(a)">同意</button>
               <button class="btn-mini ghost" @click="rejectApply(a)">拒绝</button>
+            </div>
+          </div>
+
+          <div class="apply-block">
+            <h4>发出的申请（{{ sentApplies.length }}）</h4>
+            <p v-if="!sentApplies.length" class="apply-empty">暂无发出的申请</p>
+            <div v-for="a in sentApplies" :key="a.id" class="apply-row">
+              <router-link :to="`/space/${a.to_uid}`">{{ a.target_name || `uid:${a.to_uid}` }}</router-link>
+              <span class="apply-msg">{{ a.message }}</span>
+              <span class="apply-status">{{ applyStatusText(a.status) }}</span>
+              <span class="item-meta">{{ relativeTime(a.dateline) }}</span>
             </div>
           </div>
         </section>
@@ -131,8 +176,69 @@
             </li>
           </ul>
         </section>
+
+        <!-- 账号安全 -->
+        <section v-else-if="activeTab === 'security'" class="card uc-panel">
+          <h3>账号安全</h3>
+          <div class="setting-form">
+            <div class="pf-row">
+              <label>邮箱</label>
+              <input
+                v-model.trim="emailForm.email"
+                class="pf-input"
+                type="email"
+                maxlength="100"
+                placeholder="用于接收账号通知"
+              />
+              <button class="btn btn-primary btn-small" :disabled="savingEmail" @click="saveEmail">
+                {{ savingEmail ? '保存中…' : '保存邮箱' }}
+              </button>
+            </div>
+            <div class="pf-row">
+              <label>原密码</label>
+              <input v-model="passwordForm.oldPassword" class="pf-input" type="password" autocomplete="current-password" />
+            </div>
+            <div class="pf-row">
+              <label>新密码</label>
+              <input v-model="passwordForm.newPassword" class="pf-input" type="password" autocomplete="new-password" />
+            </div>
+            <div class="pf-row">
+              <label></label>
+              <button class="btn btn-primary" :disabled="savingPassword" @click="savePassword">
+                {{ savingPassword ? '修改中…' : '修改密码' }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 隐私设置 -->
+        <section v-else-if="activeTab === 'privacy'" class="card uc-panel">
+          <h3>隐私设置</h3>
+          <Loading v-if="privacyLoading" />
+          <div v-else class="setting-form">
+            <label v-for="option in privacyOptions" :key="option.key" class="switch-row">
+              <span class="switch-text">
+                <b>{{ option.label }}</b>
+                <small>{{ option.desc }}</small>
+              </span>
+              <input v-model="privacyForm[option.key]" type="checkbox" />
+            </label>
+            <button class="btn btn-primary" :disabled="savingPrivacy" @click="savePrivacy">
+              {{ savingPrivacy ? '保存中…' : '保存设置' }}
+            </button>
+          </div>
+        </section>
       </main>
     </div>
+
+    <ChatWindow
+      :visible="chatVisible"
+      :peer-uid="chatPeer.uid"
+      :peer-name="chatPeer.name"
+      :peer-avatar="chatPeer.avatar"
+      @update:visible="onChatVisibleChange"
+      @close="onChatVisibleChange(false)"
+    />
   </div>
 </template>
 
@@ -147,6 +253,7 @@ import ImageUploader from '@/components/common/ImageUploader.vue'
 import Loading from '@/components/common/Loading.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import TopicTypeTag from '@/components/common/TopicTypeTag.vue'
+import ChatWindow from '@/components/chat/ChatWindow.vue'
 
 const userStore = useUserStore()
 const { toast } = useToast()
@@ -156,7 +263,10 @@ const tabs = [
   { key: 'threads', label: '我的主题' },
   { key: 'replies', label: '我的回复' },
   { key: 'favorites', label: '我的收藏' },
+  { key: 'history', label: '浏览历史' },
   { key: 'friends', label: '好友' },
+  { key: 'security', label: '账号安全' },
+  { key: 'privacy', label: '隐私设置' },
   { key: 'pokes', label: '打招呼' },
   { key: 'credits', label: '积分' },
 ]
@@ -167,10 +277,32 @@ const loading = ref(false)
 const list = ref([])
 const friends = ref([])
 const applies = ref([])
+const sentApplies = ref([])
+const historyRows = ref([])
+const historyLoading = ref(false)
+const historyHasMore = ref(false)
+let historyBeforeTid = 0
 
 const avatarUrl = ref('')
 const saving = ref(false)
 const profileForm = ref({ gender: 0, location: '', bio: '' })
+const emailForm = ref({ email: '' })
+const passwordForm = ref({ oldPassword: '', newPassword: '' })
+const savingEmail = ref(false)
+const savingPassword = ref(false)
+
+const privacyOptions = [
+  { key: 'allow_search', label: '允许他人搜索到我', desc: '关闭后他人无法通过用户名搜索到我的资料' },
+  { key: 'allow_friend', label: '允许接收好友申请', desc: '关闭后他人不能向我发送好友申请' },
+  { key: 'show_online', label: '显示在线状态', desc: '关闭后其他用户看不到我的在线状态' },
+  { key: 'history_enabled', label: '记录浏览历史', desc: '关闭后将不再记录我的主题浏览历史' },
+]
+const privacyForm = ref({ allow_search: true, allow_friend: true, show_online: true, history_enabled: true })
+const privacyLoading = ref(false)
+const savingPrivacy = ref(false)
+
+const chatVisible = ref(false)
+const chatPeer = ref({ uid: 0, name: '', avatar: '' })
 
 onMounted(async () => {
   await userStore.fetchProfile()
@@ -179,13 +311,16 @@ onMounted(async () => {
     profileForm.value.location = userStore.profile.location ?? ''
     profileForm.value.bio = userStore.profile.bio ?? ''
     avatarUrl.value = userStore.profile.avatar_url ?? ''
+    emailForm.value.email = userStore.profile.email ?? ''
   }
 })
 
 function switchTab(key) {
   activeTab.value = key
   if (['threads', 'replies', 'favorites', 'pokes', 'credits'].includes(key)) loadList(key)
+  if (key === 'history') loadHistory()
   if (key === 'friends') loadFriends()
+  if (key === 'privacy') loadPrivacy()
 }
 
 async function loadList(key) {
@@ -207,11 +342,160 @@ async function loadFriends() {
   try {
     const friendData = await api.user.friends()
     friends.value = Array.isArray(friendData) ? friendData : friendData?.list || []
-    applies.value = (await api.user.friendApplies().catch(() => [])) || []
+    const [received, sent] = await Promise.all([
+      api.user.friendApplies().catch(() => []),
+      api.user.sentFriendApplies().catch(() => []),
+    ])
+    applies.value = Array.isArray(received) ? received : received?.list || []
+    sentApplies.value = Array.isArray(sent) ? sent : sent?.list || []
+  } catch (e) {
+    toast(e.message || '加载好友失败', 'error')
+    friends.value = []
+    applies.value = []
+    sentApplies.value = []
   } finally {
     loading.value = false
   }
 }
+
+async function loadHistory({ more = false } = {}) {
+  if (historyLoading.value) return
+  if (more && !historyBeforeTid) return
+  historyLoading.value = true
+  try {
+    const data = await api.user.history({ before_tid: more ? historyBeforeTid : 0, limit: 20 })
+    const rows = Array.isArray(data) ? data : data?.list || []
+    historyRows.value = more ? [...historyRows.value, ...rows] : rows
+    historyBeforeTid = historyRows.value.reduce((min, row) => {
+      const tid = Number(row.tid ?? row.id ?? 0)
+      return tid > 0 && (!min || tid < min) ? tid : min
+    }, 0)
+    historyHasMore.value = !!data?.has_more && rows.length > 0 && historyBeforeTid > 0
+  } catch (e) {
+    toast(e.message || '加载浏览历史失败', 'error')
+    if (!more) historyRows.value = []
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+async function clearOneHistory(row) {
+  try {
+    await api.user.clearHistoryOne(row.tid)
+    historyRows.value = historyRows.value.filter((x) => Number(x.tid) !== Number(row.tid))
+    historyBeforeTid = historyRows.value.reduce((min, x) => {
+      const tid = Number(x.tid ?? 0)
+      return tid > 0 && (!min || tid < min) ? tid : min
+    }, 0)
+    toast('已删除该条记录', 'success')
+  } catch (e) {
+    toast(e.message || '删除失败', 'error')
+  }
+}
+
+async function clearAllHistory() {
+  if (!window.confirm('确定清空全部浏览历史吗？')) return
+  try {
+    await api.user.clearHistory()
+    historyRows.value = []
+    historyBeforeTid = 0
+    historyHasMore.value = false
+    toast('浏览历史已清空', 'success')
+  } catch (e) {
+    toast(e.message || '清空失败', 'error')
+  }
+}
+
+async function saveEmail() {
+  const email = emailForm.value.email.trim()
+  if (!email.includes('@') || Array.from(email).length > 100) {
+    toast('邮箱格式不正确', 'error')
+    return
+  }
+  savingEmail.value = true
+  try {
+    await api.user.updateEmail(email)
+    if (userStore.profile) userStore.profile.email = email
+    toast('邮箱已更新', 'success')
+  } catch (e) {
+    toast(e.message || '保存失败', 'error')
+  } finally {
+    savingEmail.value = false
+  }
+}
+
+async function savePassword() {
+  const { oldPassword, newPassword } = passwordForm.value
+  if (!oldPassword) {
+    toast('请输入原密码', 'error')
+    return
+  }
+  if (Array.from(newPassword).length < 6) {
+    toast('新密码至少 6 位', 'error')
+    return
+  }
+  savingPassword.value = true
+  try {
+    await api.user.updatePassword(oldPassword, newPassword)
+    passwordForm.value = { oldPassword: '', newPassword: '' }
+    toast('密码已更新', 'success')
+  } catch (e) {
+    toast(e.message || '修改失败', 'error')
+  } finally {
+    savingPassword.value = false
+  }
+}
+
+async function loadPrivacy() {
+  privacyLoading.value = true
+  try {
+    const data = await api.user.privacy()
+    for (const option of privacyOptions) {
+      privacyForm.value[option.key] = Number(data?.[option.key] ?? 1) === 1
+    }
+  } catch (e) {
+    toast(e.message || '加载隐私设置失败', 'error')
+  } finally {
+    privacyLoading.value = false
+  }
+}
+
+async function savePrivacy() {
+  savingPrivacy.value = true
+  try {
+    const payload = {}
+    for (const option of privacyOptions) {
+      payload[option.key] = privacyForm.value[option.key] ? 1 : 0
+    }
+    const data = await api.user.updatePrivacy(payload)
+    if (data) {
+      for (const option of privacyOptions) {
+        privacyForm.value[option.key] = Number(data?.[option.key] ?? payload[option.key]) === 1
+      }
+    }
+    toast('隐私设置已保存', 'success')
+  } catch (e) {
+    toast(e.message || '保存失败', 'error')
+  } finally {
+    savingPrivacy.value = false
+  }
+}
+
+function openChat(friend) {
+  chatPeer.value = {
+    uid: friend.friend_uid,
+    name: friend.friend_name || `uid:${friend.friend_uid}`,
+    avatar: friend.friend_avatar || '',
+  }
+  chatVisible.value = true
+}
+
+function onChatVisibleChange(visible) {
+  chatVisible.value = visible
+  if (!visible) chatPeer.value = { uid: 0, name: '', avatar: '' }
+}
+
+const applyStatusText = (status) => ({ 0: '待处理', 1: '已同意', 2: '已拒绝' })[Number(status)] || '待处理'
 
 const listKey = (it) => it.id ?? it.tid ?? it.pid ?? Math.random()
 const itemLink = (it) => (it.tid ? `/thread/${it.tid}` : it.thread_tid ? `/thread/${it.thread_tid}` : '/')
@@ -474,5 +758,78 @@ async function rejectApply(a) {
   background: none;
   color: var(--color-text-secondary);
   border-color: var(--color-border);
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-head h3 {
+  margin-bottom: 14px;
+}
+.btn-small {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.load-more {
+  text-align: center;
+  padding-top: 12px;
+}
+.setting-form .pf-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.setting-form label {
+  width: 70px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  padding-top: 9px;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border-light);
+  cursor: pointer;
+}
+.switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.switch-text b {
+  font-size: 14px;
+  color: var(--color-text);
+}
+.switch-text small {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+.switch-row input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+.friend-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.apply-empty {
+  margin: 4px 0;
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+.apply-status {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
 }
 </style>

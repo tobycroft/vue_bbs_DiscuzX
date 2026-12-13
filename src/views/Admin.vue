@@ -1,0 +1,545 @@
+<template>
+  <div class="admin-page container">
+    <div class="card admin-head">
+      <div>
+        <h2>管理后台</h2>
+        <p class="admin-tip">该页面需要管理员权限，可搜索用户、分配角色并调整积分。</p>
+      </div>
+      <button v-if="authError" type="button" class="plain-btn" @click="retry">重新检查权限</button>
+    </div>
+
+    <div v-if="authError" class="card permission-card">
+      <h3>暂时无法使用管理后台</h3>
+      <p>{{ authError }}</p>
+      <RouterLink to="/" class="text-link">返回论坛首页</RouterLink>
+    </div>
+
+    <div v-else-if="checking" class="card loading-card">
+      <Loading />
+    </div>
+
+    <template v-else>
+      <form class="card search-card" @submit.prevent="searchUsers">
+        <input v-model.trim="searchQuery" class="search-input" type="search" placeholder="输入用户名或邮箱搜索用户" />
+        <button class="primary-btn" type="submit" :disabled="listLoading">搜索用户</button>
+      </form>
+
+      <Loading v-if="listLoading && !users.length" />
+      <EmptyState v-else-if="!users.length" text="没有找到用户" />
+
+      <div v-else class="user-list">
+        <div v-for="u in users" :key="u.uid" class="card user-card">
+          <div class="user-summary">
+            <div class="user-main">
+              <strong class="user-name">{{ u.username || '未命名用户' }}</strong>
+              <span class="user-meta">UID {{ u.uid }}</span>
+              <span class="user-meta">{{ u.group_name || '会员' }}</span>
+              <span v-if="u.email" class="user-meta">{{ u.email }}</span>
+              <span class="user-meta credits">积分 {{ u.credits || 0 }}</span>
+            </div>
+            <div class="user-dates">
+              注册 {{ formatDate(u.regdate) }} · 最近访问 {{ formatDate(u.lastvisit) }}
+            </div>
+          </div>
+
+          <div class="admin-section">
+            <div class="section-title">角色管理</div>
+            <div v-if="u.roleLoading" class="section-hint">角色加载中…</div>
+            <template v-else>
+              <div class="role-row">
+                <span class="role-label">版主</span>
+                <select v-model.number="moderatorFids[u.uid]" class="fid-select" :disabled="busyUids[u.uid]">
+                  <option :value="0">请选择版块</option>
+                  <option v-for="f in forumOptions" :key="f.id" :value="f.id">{{ f.name }}</option>
+                </select>
+                <button
+                  class="small-btn"
+                  type="button"
+                  :disabled="busyUids[u.uid]"
+                  @click="assignRole(u, 'moderator', moderatorFids[u.uid])"
+                >分配版主</button>
+                <span v-if="moderatorRoles(u).length" class="role-tags">
+                  <span v-for="r in moderatorRoles(u)" :key="`moderator-${r.fid}`" class="role-tag">
+                    {{ roleLabel(r) }}
+                    <button
+                      type="button"
+                      class="tag-remove"
+                      :disabled="busyUids[u.uid]"
+                      @click="revokeRole(u, 'moderator', r.fid)"
+                    >撤销</button>
+                  </span>
+                </span>
+                <span v-else class="section-hint">未分配</span>
+              </div>
+
+              <div v-for="item in globalRoles" :key="item.role" class="role-row">
+                <span class="role-label">{{ item.label }}</span>
+                <template v-if="hasRole(u, item.role)">
+                  <span class="role-tag active">已拥有</span>
+                  <button
+                    class="small-btn"
+                    type="button"
+                    :disabled="busyUids[u.uid]"
+                    @click="revokeRole(u, item.role)"
+                  >撤销{{ item.label }}</button>
+                </template>
+                <template v-else>
+                  <span class="section-hint">未分配</span>
+                  <button
+                    class="small-btn"
+                    type="button"
+                    :disabled="busyUids[u.uid]"
+                    @click="assignRole(u, item.role)"
+                  >分配{{ item.label }}</button>
+                </template>
+              </div>
+            </template>
+          </div>
+
+          <div class="admin-section">
+            <div class="section-title">调整积分</div>
+            <div class="credit-row">
+              <input v-model.number="creditForms[u.uid].delta" class="small-input" type="number" placeholder="增减值，如 10 或 -10" />
+              <input v-model.trim="creditForms[u.uid].remark" class="remark-input" type="text" placeholder="备注（可选）" maxlength="120" />
+              <button
+                class="small-btn"
+                type="button"
+                :disabled="busyUids[u.uid]"
+                @click="adjustCredits(u)"
+              >调整积分</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="listLoading && users.length" class="loading-more"><Loading /></div>
+      <div v-if="hasMore" class="load-more">
+        <button class="plain-btn" type="button" :disabled="listLoading" @click="loadMoreUsers">加载更多用户</button>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import api from '@/api'
+import { useSiteStore } from '@/stores/site'
+import { useUserStore } from '@/stores/user'
+import { useToast } from '@/components/common/useToast'
+import { relativeTime } from '@/utils/format'
+import Loading from '@/components/common/Loading.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+
+const pageSize = 30
+const globalRoles = [
+  { role: 'super_moderator', label: '超级版主' },
+  { role: 'admin', label: '管理员' },
+]
+
+const siteStore = useSiteStore()
+const userStore = useUserStore()
+const { toast } = useToast()
+
+const checking = ref(true)
+const authError = ref('')
+const searchQuery = ref('')
+const users = ref([])
+const listLoading = ref(false)
+const hasMore = ref(false)
+const beforeUid = ref(0)
+const moderatorFids = reactive({})
+const creditForms = reactive({})
+const busyUids = reactive({})
+
+const forumOptions = computed(() =>
+  siteStore.forumTree.flatMap((group) =>
+    group.forums.flatMap((forum) => [forum, ...(forum.subForums || [])]),
+  ),
+)
+
+function ensureCreditForm(uid) {
+  if (!creditForms[uid]) creditForms[uid] = { delta: 0, remark: '' }
+  return creditForms[uid]
+}
+
+function formatDate(value) {
+  return value ? relativeTime(value) : '—'
+}
+
+function roleLabel(row) {
+  if (row.role === 'moderator') {
+    const fid = Number(row.fid) || 0
+    const name = forumOptions.value.find((f) => f.id === fid)?.name || `fid ${fid}`
+    return `版主（${name}）`
+  }
+  if (row.role === 'super_moderator') return '超级版主'
+  if (row.role === 'admin') return '管理员'
+  return row.role
+}
+
+function moderatorRoles(user) {
+  return (user.roles || []).filter((r) => r.role === 'moderator')
+}
+
+function hasRole(user, role, fid = 0) {
+  return (user.roles || []).some((r) => r.role === role && (Number(r.fid) || 0) === fid)
+}
+
+function friendlyError(error, fallback) {
+  const message = String(error?.message || '')
+  if (error?.code === 403 || /权限|管理员|Auth_fail/i.test(message)) {
+    return '当前账号没有管理员权限，请联系站点管理员分配后重试。'
+  }
+  return message || fallback
+}
+
+function handleError(error, fallback) {
+  const message = friendlyError(error, fallback)
+  if (message.includes('没有管理员权限')) authError.value = message
+  else toast(message, 'error')
+}
+
+async function loadUserRoles(user) {
+  user.roleLoading = true
+  try {
+    user.roles = (await api.admin.roles(user.uid)) || []
+  } catch (e) {
+    user.roles = []
+    handleError(e, '角色列表加载失败')
+  } finally {
+    user.roleLoading = false
+  }
+}
+
+async function loadUsers(reset = true) {
+  if (reset) beforeUid.value = 0
+  listLoading.value = true
+  try {
+    const data = await api.admin.users({
+      q: searchQuery.value.trim(),
+      before_uid: beforeUid.value,
+      limit: pageSize,
+    })
+    const list = data?.list || []
+    list.forEach((u) => {
+      u.roles = []
+      u.roleLoading = false
+      moderatorFids[u.uid] = 0
+      ensureCreditForm(u.uid)
+    })
+    users.value = reset ? list : [...users.value, ...list]
+    hasMore.value = !!data?.has_more
+    const last = users.value[users.value.length - 1]
+    beforeUid.value = hasMore.value && last ? Number(last.uid) || 0 : 0
+    await Promise.all(users.value.map(loadUserRoles))
+  } catch (e) {
+    if (reset) users.value = []
+    hasMore.value = false
+    handleError(e, '用户列表加载失败')
+  } finally {
+    listLoading.value = false
+  }
+}
+
+async function checkAdmin() {
+  checking.value = true
+  authError.value = ''
+  users.value = []
+  if (!userStore.isLogin) {
+    authError.value = '请先登录管理员账号后再访问管理后台。'
+    checking.value = false
+    return
+  }
+  await loadUsers(true)
+  if (!authError.value) checking.value = false
+}
+
+function retry() {
+  checkAdmin()
+}
+
+function searchUsers() {
+  loadUsers(true)
+}
+
+function loadMoreUsers() {
+  if (!listLoading.value && hasMore.value) loadUsers(false)
+}
+
+async function assignRole(user, role, fid = 0) {
+  const fidValue = role === 'moderator' ? Number(fid) || 0 : 0
+  if (role === 'moderator' && !fidValue) {
+    toast('请先选择版块', 'warning')
+    return
+  }
+  busyUids[user.uid] = true
+  try {
+    await api.admin.assignRole(user.uid, role, fidValue)
+    toast('角色已分配', 'success')
+    await loadUserRoles(user)
+  } catch (e) {
+    handleError(e, '分配角色失败')
+  } finally {
+    busyUids[user.uid] = false
+  }
+}
+
+async function revokeRole(user, role, fid = 0) {
+  const fidValue = role === 'moderator' ? Number(fid) || 0 : 0
+  busyUids[user.uid] = true
+  try {
+    await api.admin.revokeRole(user.uid, role, fidValue)
+    toast('角色已撤销', 'success')
+    await loadUserRoles(user)
+  } catch (e) {
+    handleError(e, '撤销角色失败')
+  } finally {
+    busyUids[user.uid] = false
+  }
+}
+
+async function adjustCredits(user) {
+  const form = ensureCreditForm(user.uid)
+  const delta = Number(form.delta)
+  if (!Number.isInteger(delta) || delta === 0) {
+    toast('请输入非零整数作为积分增减值', 'warning')
+    return
+  }
+  busyUids[user.uid] = true
+  try {
+    const data = await api.admin.adjustCredits(user.uid, delta, form.remark)
+    user.credits = Number(data?.credits ?? (Number(user.credits) || 0) + delta)
+    form.delta = 0
+    form.remark = ''
+    toast('积分已调整', 'success')
+  } catch (e) {
+    handleError(e, '积分调整失败')
+  } finally {
+    busyUids[user.uid] = false
+  }
+}
+
+onMounted(() => {
+  siteStore.load().catch(() => {})
+  checkAdmin()
+})
+</script>
+
+<style scoped>
+.admin-page {
+  padding: 20px 12px 32px;
+}
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+}
+.admin-head h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.admin-tip {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.permission-card,
+.loading-card {
+  padding: 28px 20px;
+  text-align: center;
+}
+.permission-card h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.permission-card p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.text-link {
+  color: var(--color-primary);
+  font-size: 13px;
+}
+.search-card {
+  display: flex;
+  gap: 8px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.search-input,
+.small-input,
+.remark-input,
+.fid-select {
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 13px;
+  outline: none;
+  background: #fff;
+  box-sizing: border-box;
+}
+.search-input {
+  flex: 1;
+}
+.search-input:focus,
+.small-input:focus,
+.remark-input:focus,
+.fid-select:focus {
+  border-color: var(--color-primary);
+}
+.primary-btn {
+  border: none;
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: 4px;
+  padding: 0 18px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.primary-btn:disabled,
+.plain-btn:disabled,
+.small-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.plain-btn {
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text-secondary);
+  border-radius: 4px;
+  padding: 7px 16px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.plain-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.user-list {
+  display: grid;
+  gap: 12px;
+}
+.user-card {
+  padding: 16px 18px;
+}
+.user-summary {
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--color-border-light);
+  margin-bottom: 12px;
+}
+.user-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.user-name {
+  font-size: 15px;
+}
+.user-meta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.user-meta.credits {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+.user-dates {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+.admin-section + .admin-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border-light);
+}
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.section-hint {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+.role-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 0;
+}
+.role-label {
+  width: 72px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.fid-select {
+  width: 180px;
+}
+.small-btn {
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text-secondary);
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.small-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.role-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 12px;
+}
+.tag-remove {
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+.tag-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.credit-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.small-input {
+  width: 190px;
+}
+.remark-input {
+  flex: 1;
+  min-width: 180px;
+}
+.loading-more,
+.load-more {
+  text-align: center;
+  padding: 16px 0 4px;
+}
+</style>
