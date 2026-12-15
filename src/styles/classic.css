@@ -199,7 +199,17 @@ html[data-theme='classic'][data-layout='narrow'] .container {
 }
 
 html[data-theme='classic'][data-layout='narrow'] .dashboard-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* 窄版下看板仍保持一行四列，只整体收窄，不允许换行挤到下一层 */
+  grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr));
+}
+
+html[data-theme='classic'][data-layout='narrow'] .dash-item {
+  padding: 4px 8px;
+  gap: 5px;
+}
+
+html[data-theme='classic'][data-layout='narrow'] .dash-metric {
+  font-size: 10px;
 }
 
 /* ── 区块 / 卡片（.card → .bm） ──────────────────────────── */
@@ -1489,6 +1499,11 @@ html[data-theme='classic'] .perf-info {
 
 @media (max-width: 720px) {
   html[data-theme='classic'] .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* 手机屏即使选了窄版也不强行一行四列 */
+  html[data-theme='classic'][data-layout='narrow'] .dashboard-grid {
     grid-template-columns: 1fr;
   }
 
