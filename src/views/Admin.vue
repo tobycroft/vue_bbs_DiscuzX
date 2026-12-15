@@ -69,9 +69,23 @@
         </section>
 
         <section v-show="activePanel === 'dashboard'" class="card settings-card">
-          <div class="settings-head"><h3>看板数量</h3><span class="settings-tip">首页四个看板条数（1–50）。</span></div>
+          <div class="settings-head"><h3>看板设置</h3><span class="settings-tip">首页四个看板条数（1–50），以及「最新主题 / 最新回复」的取数板块。</span></div>
           <form class="settings-grid" @submit.prevent="saveDashboardSettings">
             <label v-for="item in dashboardFields" :key="item.key" class="settings-field"><span>{{ item.label }}</span><input v-model.number="dashboardForm[item.key]" class="small-input" type="number" min="1" max="50" /></label>
+            <div class="source-picker">
+              <div class="source-head">
+                <span class="row-label">来源板块</span>
+                <span class="section-hint">仅控制「最新主题」「最新回复」；不勾选即全部板块。已选 {{ dashboardForm.dashboard_source_fids.length }} / {{ forumOptions.length }}</span>
+                <button class="small-btn" type="button" @click="selectAllSourceFids">全选</button>
+                <button class="small-btn" type="button" @click="dashboardForm.dashboard_source_fids = []">全不选</button>
+              </div>
+              <div class="source-list">
+                <label v-for="f in forumOptions" :key="f.id" class="inline-check source-item">
+                  <input v-model="dashboardForm.dashboard_source_fids" type="checkbox" :value="f.id" />
+                  <span>{{ f.name }}</span>
+                </label>
+              </div>
+            </div>
             <button class="primary-btn" type="submit" :disabled="settingsSaving">保存配置</button>
           </form>
         </section>
@@ -229,7 +243,7 @@ import Modal from '@/components/common/Modal.vue'
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
 const menuGroups = [
-  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板数量' }, { key: 'collector', label: '采集器配置' }] },
+  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'collector', label: '采集器配置' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
 ]
@@ -257,9 +271,13 @@ const dashboardFields = [
   { key: 'dashboard_latest_replies_count', label: '最新回复数量' },
   { key: 'dashboard_hot_topics_count', label: '最新热帖数量' },
 ]
-const defaultDashboardSettings = () => ({ dashboard_image_count: 12, dashboard_latest_threads_count: 12, dashboard_latest_replies_count: 12, dashboard_hot_topics_count: 12 })
+const defaultDashboardSettings = () => ({ dashboard_image_count: 12, dashboard_latest_threads_count: 12, dashboard_latest_replies_count: 12, dashboard_hot_topics_count: 12, dashboard_source_fids: [] })
 const dashboardForm = reactive(defaultDashboardSettings())
 const settingsSaving = ref(false)
+// 全选来源板块：只勾现有板块，避免把历史脏 fid 带回去。
+function selectAllSourceFids() {
+  dashboardForm.dashboard_source_fids = forumOptions.value.map((f) => f.id)
+}
 const collectorForm = reactive({ enabled: true, token: '', token_configured: false, clear_token: false })
 const collectorSaving = ref(false)
 const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default' })
@@ -374,10 +392,28 @@ async function setForumClosed(closed) {
   forumStatusSaving.value = true
   try { const data = await api.admin.updateForumStatus(closed); forumClosed.value = !!data?.closed; await siteStore.load(true); toast(forumClosed.value ? '论坛已关闭' : '论坛已开放', 'success') } catch (e) { handleError(e, '论坛状态保存失败') } finally { forumStatusSaving.value = false }
 }
-async function loadDashboardSettings() { try { Object.assign(dashboardForm, defaultDashboardSettings(), (await api.admin.dashboardSettings()) || {}) } catch { toast('看板配置加载失败', 'error') } }
+async function loadDashboardSettings() {
+  try {
+    const data = (await api.admin.dashboardSettings()) || {}
+    Object.assign(dashboardForm, defaultDashboardSettings(), data)
+    dashboardForm.dashboard_source_fids = (data.dashboard_source_fids || []).map(Number)
+  } catch { toast('看板配置加载失败', 'error') }
+}
 async function saveDashboardSettings() {
   settingsSaving.value = true
-  try { const payload = {}; for (const item of dashboardFields) { const n = Number(dashboardForm[item.key]); if (!Number.isInteger(n) || n < 1 || n > 50) { toast(item.label + '需为 1 到 50', 'warning'); return } payload[item.key] = n } const data = await api.admin.updateDashboardSettings(payload); Object.assign(dashboardForm, defaultDashboardSettings(), data || {}); toast('看板配置已保存', 'success') } catch (e) { handleError(e, '看板配置保存失败') } finally { settingsSaving.value = false }
+  try {
+    const payload = {}
+    for (const item of dashboardFields) {
+      const n = Number(dashboardForm[item.key])
+      if (!Number.isInteger(n) || n < 1 || n > 50) { toast(item.label + '需为 1 到 50', 'warning'); return }
+      payload[item.key] = n
+    }
+    payload.dashboard_source_fids = (dashboardForm.dashboard_source_fids || []).map(Number)
+    const data = await api.admin.updateDashboardSettings(payload)
+    Object.assign(dashboardForm, defaultDashboardSettings(), data || {})
+    dashboardForm.dashboard_source_fids = (data?.dashboard_source_fids || []).map(Number)
+    toast('看板配置已保存', 'success')
+  } catch (e) { handleError(e, '看板配置保存失败') } finally { settingsSaving.value = false }
 }
 async function loadCollectorSettings() {
   try {
@@ -554,6 +590,11 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .settings-grid { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .settings-field { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
 .settings-field .small-input { width: 96px; }
+.source-picker { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--color-border-light); }
+.source-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.source-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 12px; max-height: 260px; overflow: auto; padding: 8px 10px; border: 1px solid var(--color-border-light); border-radius: 4px; background: #fbfcfe; }
+.source-item { min-width: 0; }
+.source-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-form { display: flex; flex-direction: column; gap: 12px; }
 .settings-row { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
 .row-label { font-weight: 600; color: var(--color-text); }
