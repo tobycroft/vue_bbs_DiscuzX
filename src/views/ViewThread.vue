@@ -87,6 +87,12 @@ function setupPostImages() {
 watch([data, loading], setupPostImages, { flush: 'post' })
 
 const totalReplies = computed(() => data.value?.info.replies || 0)
+// 「仅作者可见」主题下，非楼主/非管理人员的回复只有自己与楼主可见，提示一下更清楚。
+const replyPlaceholder = computed(() =>
+  data.value?.info.onlyAuthor && !data.value?.info.onlyAuthorVisible
+    ? '回复内容仅楼主与管理人员可见，请放心留言～'
+    : '来说两句吧，友善评论，理性交流～',
+)
 const totalPages = computed(() => Math.max(1, data.value?.pageCount || 1))
 const visiblePages = computed(() => {
   const max = totalPages.value
@@ -366,6 +372,15 @@ load()
       </div>
     </div>
 
+    <div v-if="data.info.onlyAuthor" class="card only-author-banner">
+      <span class="oa-icon">🔒</span>
+      <div class="oa-text">
+        <strong>此帖已开启「仅作者可见」模式</strong>
+        <span>其他会员的回复内容仅楼主与管理人员可见。</span>
+        <span v-if="data.info.onlyAuthorVisible" class="oa-self">你是楼主或管理人员，可查看全部回复内容。</span>
+      </div>
+    </div>
+
     <div ref="postList" class="post-list">
       <div v-for="post in floors" :key="post.pid" class="card post-item" :id="`pid-${post.pid}`">
         <div class="post-left">
@@ -413,7 +428,8 @@ load()
             <span class="post-time">发表于 {{ dateTime(post.time) }}</span>
             <a href="#" class="post-anchor">#{{ post.floor }}</a>
           </div>
-          <div class="post-content" v-html="post.contentHtml"></div>
+          <div v-if="post.hidden" class="post-content post-hidden">此帖仅作者可见</div>
+          <div v-else class="post-content" v-html="post.contentHtml"></div>
 
           <div v-if="post.comments?.length" class="comments-box">
             <div class="comments-title">全部点评 ({{ post.comments.length }})</div>
@@ -477,7 +493,7 @@ load()
           v-model="replyHtml"
           compact
           height="160px"
-          placeholder="来说两句吧，友善评论，理性交流～"
+          :placeholder="replyPlaceholder"
         />
         <div class="reply-actions">
           <button class="reply-submit" type="button" :disabled="replying" @click="submitReply">
@@ -630,6 +646,48 @@ load()
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+/* 「仅作者可见」提示条：所有访问者（含管理人员）都能看到 */
+.only-author-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--color-warning, #e6a23c);
+  background: #fff8e6;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #8a6100;
+}
+
+.only-author-banner .oa-icon {
+  flex-shrink: 0;
+}
+
+.only-author-banner .oa-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.only-author-banner strong {
+  font-weight: 600;
+}
+
+.only-author-banner .oa-self {
+  color: var(--color-text-secondary);
+}
+
+.post-hidden {
+  padding: 18px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: 4px;
+  background: #fafafa;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  text-align: center;
 }
 
 .head-act {

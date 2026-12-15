@@ -38,6 +38,14 @@
       </div>
 
       <div class="form-row">
+        <label class="check-line">
+          <input v-model="form.only_author" type="checkbox" />
+          <span>此帖仅作者可见</span>
+        </label>
+        <div class="post-level-tip">开启后，其他会员的回复内容仅你和版主/管理员可见。</div>
+      </div>
+
+      <div class="form-row">
         <label class="field-label">标题</label>
         <input v-model.trim="form.title" type="text" class="form-input" maxlength="80" placeholder="请输入标题（80 字以内）" />
       </div>
@@ -94,6 +102,7 @@ const form = reactive({
   fid: Number(route.query.fid) || '',
   typeid: 0,
   read_level: 0,
+  only_author: false,
   title: '',
   content: '<p><br></p>',
 })
@@ -141,6 +150,7 @@ async function submit() {
       title: form.title,
       content_html: form.content,
       read_level: form.read_level,
+      only_author: form.only_author ? 1 : 0,
     })
     toast(Number(data?.audit_status) === 0 ? '发布成功，等待管理员审核！' : '发布成功！', 'success')
     router.push(`/thread/${data.tid}`)
@@ -167,6 +177,8 @@ async function submit() {
   font-size: 18px;
 }
 .post-level-tip { color: var(--color-warning); font-size: 12px; margin: -8px 0 12px; }
+.check-line { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-text); cursor: pointer; }
+.check-line input { width: 15px; height: 15px; accent-color: var(--color-primary); }
 .form-row {
   margin-bottom: 14px;
 }
