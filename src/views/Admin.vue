@@ -35,6 +35,14 @@
           <div class="settings-head"><h3>站点信息</h3><span class="settings-tip">站点名称、Logo 与页脚内容。</span></div>
           <form class="settings-form" @submit.prevent="saveSiteSettings">
             <label class="settings-row"><span class="row-label">站点名称</span><input v-model.trim="siteForm.site_name" class="wide-input" type="text" maxlength="60" /></label>
+            <label class="settings-row">
+              <span class="row-label">界面风格</span>
+              <select v-model="siteForm.site_theme" class="wide-input">
+                <option value="default">默认风格（现行样式）</option>
+                <option value="classic">经典风格（老版 Discuz X3.4）</option>
+              </select>
+            </label>
+            <p class="section-hint">全站默认皮肤；已登录用户在个人中心可自行切换覆盖。</p>
             <div class="settings-row">
               <span class="row-label">站点 Logo</span>
               <div class="logo-tools">
@@ -254,7 +262,7 @@ const dashboardForm = reactive(defaultDashboardSettings())
 const settingsSaving = ref(false)
 const collectorForm = reactive({ enabled: true, token: '', token_configured: false, clear_token: false })
 const collectorSaving = ref(false)
-const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '' })
+const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default' })
 const siteSaving = ref(false)
 const logoUploading = ref(false)
 const forumClosed = ref(false)
@@ -342,19 +350,21 @@ async function loadSiteSettings() {
     siteForm.site_logo_hash = data?.site_logo_hash || ''
     siteForm.site_logo_preview = data?.site_logo || ''
     siteForm.site_footer = data?.site_footer || ''
+    siteForm.site_theme = data?.site_theme === 'classic' ? 'classic' : 'default'
   } catch (e) { toast('站点设置加载失败', 'error') }
 }
 async function saveSiteSettings() {
   if (!siteForm.site_name) { toast('请填写站点名称', 'warning'); return }
   siteSaving.value = true
   try {
-    const payload = { site_name: siteForm.site_name, site_logo: siteForm.site_logo_hash ? '' : siteForm.site_logo, site_logo_hash: siteForm.site_logo_hash, site_footer: siteForm.site_footer }
+    const payload = { site_name: siteForm.site_name, site_logo: siteForm.site_logo_hash ? '' : siteForm.site_logo, site_logo_hash: siteForm.site_logo_hash, site_footer: siteForm.site_footer, site_theme: siteForm.site_theme }
     const data = await api.admin.updateSiteSettings(payload)
     siteForm.site_name = data?.site_name || siteForm.site_name
     siteForm.site_logo_hash = data?.site_logo_hash || ''
     siteForm.site_logo = data?.site_logo_hash ? '' : (data?.site_logo || '')
     siteForm.site_logo_preview = data?.site_logo || ''
     siteForm.site_footer = data?.site_footer || ''
+    siteForm.site_theme = data?.site_theme === 'classic' ? 'classic' : 'default'
     await siteStore.load(true)
     toast('站点设置已保存', 'success')
   } catch (e) { handleError(e, '站点设置保存失败') } finally { siteSaving.value = false }

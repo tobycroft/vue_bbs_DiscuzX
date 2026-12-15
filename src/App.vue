@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, watchEffect, computed } from 'vue'
 import { RouterView } from 'vue-router'
 import TheHeader from './components/layout/TheHeader.vue'
 import SiteFooter from './components/layout/SiteFooter.vue'
@@ -22,6 +22,16 @@ onMounted(() => {
     userStore.fetchProfile()
     userStore.fetchUnread()
   }
+})
+
+// 界面风格：个人偏好优先，其次站点默认（后台切换），最终回退 default。
+const activeTheme = computed(() => {
+  const mine = userStore.profile?.theme
+  if (mine === 'classic' || mine === 'default') return mine
+  return siteStore.siteTheme === 'classic' ? 'classic' : 'default'
+})
+watchEffect(() => {
+  document.documentElement.dataset.theme = activeTheme.value
 })
 
 // 站点名异步加载完成后，刷新当前页面标题（路由标题用站点名后缀）。

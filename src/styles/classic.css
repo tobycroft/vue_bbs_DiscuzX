@@ -1,0 +1,1509 @@
+/*
+ * 老版 Discuz! X3.4 风格皮肤（classic）
+ *
+ * 仅在 <html data-theme="classic"> 时生效；所有规则都带该前缀，
+ * 因此默认主题（data-theme="default"）的样式完全不受影响。
+ * 视觉参照 Discuz! X3.4 默认模板：蓝色导航条、表格化版块/主题列表、
+ * 楼层左右分栏（左侧作者信息浅灰底）、小字号正文。
+ */
+
+html[data-theme='classic'] {
+  --color-primary: #2b7acd;
+  --color-primary-dark: #1f5f9e;
+  --color-primary-light: #e8f1fa;
+  --color-success: #2b7acd;
+  --color-warning: #e08a00;
+  --color-danger: #d9534f;
+  --color-text: #333;
+  --color-text-secondary: #777;
+  --color-text-light: #999;
+  --color-border: #cdcdcd;
+  --color-border-light: #e5e5e5;
+  --color-bg: #fff;
+  --color-bg-white: #fff;
+  --color-sidebar: #f7f7f7;
+  --header-height: auto;
+  --container-width: 98%;
+}
+
+html[data-theme='classic'] body {
+  background: #fff;
+  color: #333;
+  font-size: 12px;
+  font-family: Tahoma, Helvetica, Arial, 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+}
+
+html[data-theme='classic'] a {
+  color: #333;
+}
+
+html[data-theme='classic'] a:hover {
+  color: #2b7acd;
+  text-decoration: underline;
+}
+
+html[data-theme='classic'] .container {
+  width: 98%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+html[data-theme='classic'] .app-main {
+  background: #fff;
+}
+
+/* ── 顶部：Logo 行 + 蓝色导航条 ───────────────────────────── */
+
+html[data-theme='classic'] .site-header {
+  position: static;
+  background: #fff;
+  border-bottom: none;
+  box-shadow: none;
+  padding-top: 4px;
+}
+
+html[data-theme='classic'] .header-main {
+  height: auto;
+  padding: 10px 0 12px;
+  gap: 20px;
+}
+
+html[data-theme='classic'] .logo-text {
+  color: #2b7acd;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+html[data-theme='classic'] .logo-img {
+  height: 48px;
+  max-width: 260px;
+}
+
+html[data-theme='classic'] .header-right {
+  gap: 14px;
+}
+
+html[data-theme='classic'] .search-box {
+  width: 300px;
+  border: 1px solid #cdcdcd;
+  border-radius: 0;
+}
+
+html[data-theme='classic'] .search-input {
+  background: #fff;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: #333;
+}
+
+html[data-theme='classic'] .search-btn {
+  background: #2b7acd;
+  font-size: 12px;
+  padding: 0 12px;
+}
+
+html[data-theme='classic'] .search-btn:hover {
+  background: #1f5f9e;
+}
+
+html[data-theme='classic'] .user-area {
+  font-size: 12px;
+  gap: 8px;
+}
+
+html[data-theme='classic'] .link-login {
+  color: #333;
+}
+
+html[data-theme='classic'] .link-register,
+html[data-theme='classic'] .admin-link {
+  background: #2b7acd;
+  border-radius: 2px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .admin-link {
+  background: #1f5f9e;
+}
+
+html[data-theme='classic'] .logout-btn {
+  border: 1px solid #cdcdcd;
+  border-radius: 2px;
+  color: #666;
+  background: linear-gradient(#fff, #f2f2f2);
+}
+
+html[data-theme='classic'] .logout-btn:hover {
+  color: #c33;
+  border-color: #c33;
+}
+
+html[data-theme='classic'] .classic-nav {
+  display: block;
+  background: #2b7acd;
+  background-image: linear-gradient(#3d8ad8, #2b7acd);
+  border-bottom: 1px solid #1f5f9e;
+}
+
+html[data-theme='classic'] .classic-nav-inner {
+  display: flex;
+  align-items: center;
+  height: 32px;
+}
+
+html[data-theme='classic'] .classic-nav-item {
+  color: #fff;
+  font-size: 14px;
+  line-height: 32px;
+  padding: 0 22px;
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+html[data-theme='classic'] .classic-nav-item:hover {
+  background: rgba(0, 0, 0, 0.12);
+  color: #fff;
+  text-decoration: none;
+}
+
+html[data-theme='classic'] .classic-nav-item.active {
+  background: #1f5f9e;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ── 区块 / 卡片（.card → .bm） ──────────────────────────── */
+
+html[data-theme='classic'] .card {
+  border: 1px solid #cdcdcd;
+  border-radius: 0;
+  background: #fff;
+  margin-bottom: 10px;
+  box-shadow: none;
+}
+
+html[data-theme='classic'] .block-header {
+  height: 34px;
+  padding: 0 10px;
+  background: #f2f2f2;
+  color: #333;
+  border-bottom: 1px solid #cdcdcd;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+html[data-theme='classic'] .block-header .block-title {
+  color: #333;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 0;
+}
+
+html[data-theme='classic'] .block-header .block-title .title-icon {
+  display: none;
+}
+
+html[data-theme='classic'] .block-header .block-title::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  background: #2b7acd;
+}
+
+html[data-theme='classic'] .block-header .block-more,
+html[data-theme='classic'] .block-header .dash-count,
+html[data-theme='classic'] .block-header .section-desc {
+  color: #888;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+html[data-theme='classic'] .breadcrumb {
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed #cdcdcd;
+  border-radius: 0;
+  padding: 6px 0 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: #666;
+  gap: 5px;
+}
+
+html[data-theme='classic'] .breadcrumb .sep {
+  color: #ccc;
+}
+
+html[data-theme='classic'] .crumb-link {
+  color: #666;
+}
+
+html[data-theme='classic'] .crumb-current {
+  color: #333;
+  font-weight: 400;
+}
+
+/* ── 首页看板 ─────────────────────────────────────────── */
+
+html[data-theme='classic'] .dashboard-grid {
+  grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+html[data-theme='classic'] .dash-panel .block-header {
+  height: 32px;
+}
+
+html[data-theme='classic'] .dash-item {
+  min-height: 34px;
+  padding: 5px 10px;
+  gap: 6px;
+  border-bottom: 1px dotted #e0e0e0;
+}
+
+html[data-theme='classic'] .dash-item:hover {
+  background: #f7fbff;
+}
+
+html[data-theme='classic'] .dash-rank {
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  border-radius: 0;
+  background: #e5edf2;
+  color: #666;
+  font-size: 10px;
+}
+
+html[data-theme='classic'] .dash-rank.is-top {
+  background: #2b7acd;
+  color: #fff;
+}
+
+html[data-theme='classic'] .dash-title {
+  font-size: 13px;
+  color: #333;
+}
+
+html[data-theme='classic'] .dash-title:hover {
+  color: #2b7acd;
+  text-decoration: underline;
+}
+
+html[data-theme='classic'] .dash-tag {
+  border: 1px solid #cfe0f0;
+  background: #f0f7fd;
+  color: #2b7acd;
+  border-radius: 0;
+  line-height: 15px;
+}
+
+html[data-theme='classic'] .dash-meta,
+html[data-theme='classic'] .dash-metric {
+  font-size: 11px;
+  color: #999;
+}
+
+html[data-theme='classic'] .carousel-stage {
+  min-height: 190px;
+  background: #e5edf2;
+}
+
+/* ── 首页版块列表（.forum-cell → 表格行） ───────────────── */
+
+html[data-theme='classic'] .forum-grid {
+  display: block;
+  background: #fff;
+}
+
+html[data-theme='classic'] .forum-cell {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 132px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-right: none;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+html[data-theme='classic'] .forum-cell:hover {
+  background: #f7fbff;
+}
+
+html[data-theme='classic'] .forum-cell:last-child {
+  border-bottom: none;
+}
+
+html[data-theme='classic'] .forum-icon-img {
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  border: none;
+}
+
+html[data-theme='classic'] .forum-cell:hover .forum-icon-img {
+  transform: none;
+}
+
+html[data-theme='classic'] .forum-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  column-gap: 16px;
+  align-items: start;
+}
+
+html[data-theme='classic'] .forum-body > * {
+  grid-column: 1;
+}
+
+html[data-theme='classic'] .forum-body .forum-last {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: center;
+  max-width: 200px;
+}
+
+html[data-theme='classic'] .forum-name-row {
+  margin-bottom: 2px;
+  gap: 8px;
+}
+
+html[data-theme='classic'] .forum-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #333;
+}
+
+html[data-theme='classic'] .forum-name:hover {
+  color: #2b7acd;
+  text-decoration: underline;
+}
+
+html[data-theme='classic'] .today-new {
+  font-size: 11px;
+  color: #999;
+}
+
+html[data-theme='classic'] .today-new em {
+  color: #d9534f;
+  font-weight: 400;
+}
+
+html[data-theme='classic'] .forum-desc {
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 3px;
+  -webkit-line-clamp: 1;
+}
+
+html[data-theme='classic'] .forum-sub {
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+
+html[data-theme='classic'] .sub-link {
+  color: #666;
+}
+
+html[data-theme='classic'] .forum-last {
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .last-title {
+  color: #333;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .last-meta {
+  color: #999;
+  font-size: 11px;
+}
+
+html[data-theme='classic'] .last-author {
+  color: #2b7acd;
+}
+
+html[data-theme='classic'] .forum-counts {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  padding-left: 12px;
+  border-left: 1px solid #e5e5e5;
+}
+
+html[data-theme='classic'] .count-item {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 3px;
+}
+
+html[data-theme='classic'] .count-num {
+  font-size: 12px;
+  font-weight: 400;
+  color: #2b7acd;
+}
+
+html[data-theme='classic'] .count-label {
+  font-size: 11px;
+  color: #999;
+}
+
+/* ── 版块页 ─────────────────────────────────────────────── */
+
+html[data-theme='classic'] .forum-display {
+  padding-top: 10px;
+}
+
+html[data-theme='classic'] .forum-head {
+  padding: 10px 12px;
+}
+
+html[data-theme='classic'] .forum-head-inner {
+  gap: 12px;
+}
+
+html[data-theme='classic'] .forum-head-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 0;
+  border: none;
+}
+
+html[data-theme='classic'] .forum-head-title {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+html[data-theme='classic'] .forum-head-desc {
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 6px;
+}
+
+html[data-theme='classic'] .forum-head-meta {
+  gap: 14px;
+  font-size: 12px;
+  color: #888;
+}
+
+html[data-theme='classic'] .forum-head-meta .today em {
+  color: #d9534f;
+}
+
+html[data-theme='classic'] .forum-head-actions {
+  gap: 8px;
+}
+
+html[data-theme='classic'] .btn-post {
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 400;
+  border-radius: 2px;
+  background: #2b7acd;
+  border: 1px solid #1f5f9e;
+}
+
+html[data-theme='classic'] .btn-collect {
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 2px;
+  border: 1px solid #cdcdcd;
+  color: #666;
+  background: linear-gradient(#fff, #f2f2f2);
+}
+
+html[data-theme='classic'] .forum-rules {
+  background: #fffdf3;
+  border-top: 1px dotted #cdcdcd;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.9;
+  color: #777;
+}
+
+html[data-theme='classic'] .sub-forum-item {
+  border-right: 1px solid #e5e5e5;
+  border-bottom: 1px solid #e5e5e5;
+  border-radius: 0;
+  padding: 8px 10px;
+}
+
+html[data-theme='classic'] .sub-forum-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+html[data-theme='classic'] .sub-forum-meta,
+html[data-theme='classic'] .sub-forum-last {
+  font-size: 11px;
+  color: #999;
+}
+
+html[data-theme='classic'] .type-bar {
+  padding: 0 10px;
+  background: #f7f7f7;
+  border-bottom: 1px solid #cdcdcd;
+  gap: 4px;
+}
+
+html[data-theme='classic'] .type-item {
+  padding: 8px 10px;
+  font-size: 12px;
+  border-bottom: none;
+  margin-bottom: 0;
+  color: #333;
+}
+
+html[data-theme='classic'] .type-item.active {
+  color: #2b7acd;
+  font-weight: 700;
+  border-bottom: 2px solid #2b7acd;
+}
+
+html[data-theme='classic'] .type-item em {
+  font-size: 11px;
+  color: #aaa;
+}
+
+html[data-theme='classic'] .sort-label {
+  color: #888;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .sort-item {
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+html[data-theme='classic'] .sort-item.active {
+  background: #e5edf2;
+  border-color: #c2d5e3;
+  color: #2b7acd;
+}
+
+html[data-theme='classic'] .thread-filter-bar {
+  padding: 6px 10px;
+  background: #fbfbfb;
+  border-bottom: 1px solid #e5e5e5;
+  gap: 5px;
+}
+
+html[data-theme='classic'] .filter-item {
+  padding: 3px 9px;
+  border: 1px solid #e5e5e5;
+  border-radius: 0;
+  background: #fff;
+  font-size: 12px;
+  color: #666;
+}
+
+html[data-theme='classic'] .filter-item.active {
+  background: #2b7acd;
+  border-color: #1f5f9e;
+  color: #fff;
+  font-weight: 400;
+}
+
+html[data-theme='classic'] .show-pinned {
+  font-size: 12px;
+  color: #888;
+}
+
+html[data-theme='classic'] .thread-row {
+  border-bottom: 1px solid #e5e5e5;
+}
+
+html[data-theme='classic'] .thread-row:not(.thread-row-head):hover {
+  background: #f7fbff;
+}
+
+html[data-theme='classic'] .thread-row-head {
+  height: 32px;
+  background: #e5edf2;
+  border-bottom: 1px solid #cdcdcd;
+  color: #444;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+html[data-theme='classic'] .thread-row-head .col {
+  padding: 8px 10px;
+}
+
+html[data-theme='classic'] .col {
+  padding: 9px 10px;
+}
+
+html[data-theme='classic'] .col-status {
+  width: 62px;
+}
+
+html[data-theme='classic'] .col-author {
+  width: 100px;
+}
+
+html[data-theme='classic'] .col-count {
+  width: 100px;
+}
+
+html[data-theme='classic'] .col-last {
+  width: 165px;
+  border-left: 1px solid #e5e5e5;
+}
+
+html[data-theme='classic'] .thread-title {
+  font-size: 13px;
+  color: #333;
+}
+
+html[data-theme='classic'] .thread-title:hover {
+  color: #2b7acd;
+  text-decoration: underline;
+}
+
+html[data-theme='classic'] .thread-title.hot {
+  color: #c00;
+  font-weight: 400;
+}
+
+html[data-theme='classic'] .thread-type {
+  background: #eef4fa;
+  border: 1px solid #cfe0f0;
+  border-radius: 0;
+  color: #2b7acd;
+}
+
+html[data-theme='classic'] .tag {
+  border-radius: 0;
+  font-size: 10px;
+  line-height: 15px;
+  padding: 0 4px;
+}
+
+html[data-theme='classic'] .tag-pin {
+  background: #fde8e6;
+  color: #c33;
+}
+
+html[data-theme='classic'] .tag-essence {
+  background: #fff4e0;
+  color: #e08a00;
+}
+
+html[data-theme='classic'] .tag-hot {
+  background: #fdece9;
+  color: #e05b3f;
+}
+
+html[data-theme='classic'] .tag-normal {
+  display: none;
+}
+
+html[data-theme='classic'] .author-name {
+  font-size: 12px;
+  color: #2b7acd;
+}
+
+html[data-theme='classic'] .num-replies {
+  color: #2b7acd;
+  font-weight: 400;
+}
+
+html[data-theme='classic'] .num-views,
+html[data-theme='classic'] .last-time {
+  color: #999;
+  font-size: 11px;
+}
+
+html[data-theme='classic'] .last-author {
+  font-size: 11px;
+}
+
+html[data-theme='classic'] .thread-empty {
+  padding: 30px 0;
+  color: #999;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .pagination {
+  padding: 10px;
+  gap: 4px;
+  border-top: 1px solid #e5e5e5;
+  background: #fafafa;
+}
+
+html[data-theme='classic'] .page-btn,
+html[data-theme='classic'] .page-num {
+  padding: 3px 9px;
+  border: 1px solid #cdcdcd;
+  border-radius: 0;
+  background: #fff;
+  font-size: 12px;
+  color: #333;
+}
+
+html[data-theme='classic'] .page-num.active {
+  background: #2b7acd;
+  border-color: #2b7acd;
+  color: #fff;
+  font-weight: 400;
+}
+
+html[data-theme='classic'] .page-btn.disabled,
+html[data-theme='classic'] .page-btn.disabled:hover {
+  background: #f5f5f5;
+  border-color: #e5e5e5;
+  color: #bbb;
+}
+
+html[data-theme='classic'] .page-info {
+  font-size: 12px;
+  color: #999;
+}
+
+html[data-theme='classic'] .not-found {
+  padding: 40px 20px;
+  color: #888;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .back-home {
+  background: #2b7acd;
+  border-radius: 2px;
+  padding: 5px 16px;
+  font-size: 12px;
+  border: 1px solid #1f5f9e;
+}
+
+/* ── 帖子页（楼层） ─────────────────────────────────────── */
+
+html[data-theme='classic'] .view-thread {
+  padding-top: 10px;
+}
+
+html[data-theme='classic'] .thread-head {
+  padding: 10px 12px;
+}
+
+html[data-theme='classic'] .thread-head-bar {
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+html[data-theme='classic'] .thread-type-tag {
+  background: #eef4fa;
+  border: 1px solid #cfe0f0;
+  border-radius: 0;
+  color: #2b7acd;
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+html[data-theme='classic'] .thread-title-text {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+html[data-theme='classic'] .thread-head-meta {
+  font-size: 12px;
+  color: #888;
+  gap: 8px;
+}
+
+html[data-theme='classic'] .meta-divider {
+  color: #ddd;
+}
+
+html[data-theme='classic'] .head-act {
+  padding: 3px 10px;
+  border: 1px solid #cdcdcd;
+  border-radius: 2px;
+  background: linear-gradient(#fff, #f2f2f2);
+  font-size: 12px;
+  color: #666;
+}
+
+html[data-theme='classic'] .head-act-primary {
+  background: #2b7acd;
+  border-color: #1f5f9e;
+  color: #fff;
+}
+
+html[data-theme='classic'] .post-list {
+  margin-top: 10px;
+}
+
+html[data-theme='classic'] .post-item {
+  margin-bottom: 8px;
+  border: 1px solid #cdcdcd;
+  border-radius: 0;
+}
+
+html[data-theme='classic'] .post-left {
+  width: 170px;
+  padding: 10px 8px;
+  background: #f7f7f7;
+  border-right: 1px solid #e5e5e5;
+}
+
+html[data-theme='classic'] .author-avatar {
+  width: 90px;
+  height: 90px;
+  margin-bottom: 8px;
+}
+
+html[data-theme='classic'] .author-avatar img {
+  border-radius: 0;
+  border: 1px solid #e5e5e5;
+  box-shadow: none;
+}
+
+html[data-theme='classic'] .post-left .author-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+html[data-theme='classic'] .author-group {
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 6px;
+}
+
+html[data-theme='classic'] .level-name,
+html[data-theme='classic'] .level-tip {
+  font-size: 11px;
+  color: #999;
+}
+
+html[data-theme='classic'] .level-bar {
+  width: 110px;
+  height: 4px;
+  border-radius: 0;
+}
+
+html[data-theme='classic'] .level-bar-inner {
+  background: #2b7acd;
+}
+
+html[data-theme='classic'] .author-profile,
+html[data-theme='classic'] .author-stats {
+  border-top: 1px dotted #cdcdcd;
+  padding-top: 6px;
+}
+
+html[data-theme='classic'] .author-profile li {
+  font-size: 11px;
+  padding: 1px 0;
+}
+
+html[data-theme='classic'] .post-right {
+  padding: 10px 14px;
+}
+
+html[data-theme='classic'] .post-meta-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed #e5e5e5;
+  color: #999;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .floor-tag {
+  background: #e5edf2;
+  border: 1px solid #cfe0f0;
+  border-radius: 0;
+  color: #2b7acd;
+  font-size: 11px;
+  padding: 0 5px;
+}
+
+html[data-theme='classic'] .post-content {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #333;
+  min-height: 80px;
+}
+
+html[data-theme='classic'] .post-content a {
+  color: #2b7acd;
+}
+
+html[data-theme='classic'] .post-content img {
+  max-width: 100%;
+  border: 1px solid #e5e5e5;
+}
+
+html[data-theme='classic'] .comments-box {
+  border: 1px solid #e5e5e5;
+  background: #fbfbfb;
+  border-radius: 0;
+  margin-top: 10px;
+}
+
+html[data-theme='classic'] .comments-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #666;
+  border-bottom: 1px dotted #e0e0e0;
+}
+
+html[data-theme='classic'] .comment-item {
+  font-size: 12px;
+  color: #666;
+}
+
+html[data-theme='classic'] .post-actions {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #e5e5e5;
+}
+
+html[data-theme='classic'] .post-act {
+  font-size: 12px;
+  color: #888;
+  padding: 2px 8px;
+  border: 1px solid #e5e5e5;
+  border-radius: 2px;
+  background: #fbfbfb;
+}
+
+html[data-theme='classic'] .post-act:hover {
+  color: #2b7acd;
+  border-color: #cfe0f0;
+}
+
+html[data-theme='classic'] .post-pagination {
+  padding: 10px;
+  background: #fafafa;
+}
+
+html[data-theme='classic'] .page-info-text {
+  font-size: 12px;
+  color: #999;
+}
+
+html[data-theme='classic'] .quick-reply .block-header {
+  height: 32px;
+}
+
+html[data-theme='classic'] .reply-body {
+  padding: 10px;
+}
+
+html[data-theme='classic'] .reply-submit {
+  background: #2b7acd;
+  border: 1px solid #1f5f9e;
+  border-radius: 2px;
+  color: #fff;
+  font-size: 12px;
+  padding: 5px 16px;
+}
+
+html[data-theme='classic'] .back-forum {
+  font-size: 12px;
+  padding: 8px 0;
+}
+
+html[data-theme='classic'] .back-link {
+  color: #666;
+}
+
+/* ── 表单控件（全站通用） ───────────────────────────────── */
+
+html[data-theme='classic'] .avatar {
+  border-radius: 0;
+}
+
+html[data-theme='classic'] input[type='text'],
+html[data-theme='classic'] input[type='password'],
+html[data-theme='classic'] input[type='email'],
+html[data-theme='classic'] input[type='search'],
+html[data-theme='classic'] input[type='number'],
+html[data-theme='classic'] textarea,
+html[data-theme='classic'] select {
+  border: 1px solid #cdcdcd;
+  border-radius: 0;
+  background: #fff;
+  color: #333;
+  font-size: 12px;
+  padding: 4px 6px;
+  font-family: inherit;
+}
+
+html[data-theme='classic'] input[type='text']:focus,
+html[data-theme='classic'] input[type='password']:focus,
+html[data-theme='classic'] input[type='email']:focus,
+html[data-theme='classic'] textarea:focus,
+html[data-theme='classic'] select:focus {
+  border-color: #2b7acd;
+  outline: none;
+}
+
+html[data-theme='classic'] button,
+html[data-theme='classic'] .btn,
+html[data-theme='classic'] .btn-primary,
+html[data-theme='classic'] .primary-btn,
+html[data-theme='classic'] .auth-submit,
+html[data-theme='classic'] .search-btn,
+html[data-theme='classic'] .load-more-btn,
+html[data-theme='classic'] .pg-btn,
+html[data-theme='classic'] .small-btn {
+  border-radius: 2px;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .btn-primary,
+html[data-theme='classic'] .primary-btn,
+html[data-theme='classic'] .auth-submit,
+html[data-theme='classic'] .pg-btn.active {
+  background: #2b7acd;
+  border: 1px solid #1f5f9e;
+  color: #fff;
+}
+
+html[data-theme='classic'] .btn-ghost,
+html[data-theme='classic'] .btn-plain,
+html[data-theme='classic'] .pg-btn,
+html[data-theme='classic'] .load-more-btn,
+html[data-theme='classic'] .small-btn {
+  border: 1px solid #cdcdcd;
+  background: linear-gradient(#fff, #f2f2f2);
+  color: #333;
+}
+
+html[data-theme='classic'] .btn-mini {
+  border: 1px solid #cdcdcd;
+  border-radius: 2px;
+  background: linear-gradient(#fff, #f2f2f2);
+  color: #666;
+  font-size: 11px;
+}
+
+html[data-theme='classic'] .btn-mini.ghost {
+  background: #fff;
+  color: #888;
+}
+
+/* ── 登录 / 注册 ───────────────────────────────────────── */
+
+html[data-theme='classic'] .auth-page {
+  padding: 30px 0;
+}
+
+html[data-theme='classic'] .auth-card {
+  border: 1px solid #cdcdcd;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html[data-theme='classic'] .auth-title {
+  font-size: 16px;
+  font-weight: 700;
+  border-bottom: 1px solid #e5e5e5;
+  padding-bottom: 8px;
+}
+
+html[data-theme='classic'] .form-row label {
+  font-size: 12px;
+  color: #666;
+}
+
+html[data-theme='classic'] .auth-alt {
+  font-size: 12px;
+  color: #888;
+}
+
+/* ── 搜索 ─────────────────────────────────────────────── */
+
+html[data-theme='classic'] .search-page,
+html[data-theme='classic'] .notify-page,
+html[data-theme='classic'] .post-page,
+html[data-theme='classic'] .space-page,
+html[data-theme='classic'] .uc-page {
+  padding-top: 10px;
+}
+
+html[data-theme='classic'] .search-head {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #666;
+}
+
+html[data-theme='classic'] .result-row {
+  border-bottom: 1px dotted #e0e0e0;
+  padding: 10px 12px;
+}
+
+html[data-theme='classic'] .result-row:hover {
+  background: #f7fbff;
+}
+
+html[data-theme='classic'] .result-title {
+  font-size: 14px;
+  color: #333;
+}
+
+html[data-theme='classic'] .result-title:hover {
+  color: #2b7acd;
+  text-decoration: underline;
+}
+
+html[data-theme='classic'] .result-main,
+html[data-theme='classic'] .result-meta {
+  font-size: 12px;
+  color: #999;
+}
+
+html[data-theme='classic'] .result-forum,
+html[data-theme='classic'] .result-score {
+  color: #2b7acd;
+  font-size: 11px;
+}
+
+/* ── 个人中心 / 个人空间 ────────────────────────────────── */
+
+html[data-theme='classic'] .uc-user {
+  padding: 12px 10px;
+  text-align: center;
+}
+
+html[data-theme='classic'] .uc-uname {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+html[data-theme='classic'] .uc-group {
+  font-size: 11px;
+  color: #999;
+}
+
+html[data-theme='classic'] .uc-credits {
+  border-top: 1px dotted #e0e0e0;
+  margin-top: 8px;
+  padding-top: 8px;
+  font-size: 11px;
+  color: #888;
+}
+
+html[data-theme='classic'] .uc-nav {
+  padding: 0;
+  overflow: hidden;
+}
+
+html[data-theme='classic'] .uc-nav-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid #f0f0f0;
+  border-left: 3px solid transparent;
+  background: #fff;
+  color: #333;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+html[data-theme='classic'] .uc-nav-item:hover {
+  background: #f7fbff;
+  color: #2b7acd;
+}
+
+html[data-theme='classic'] .uc-nav-item.active {
+  background: #e8f1fa;
+  border-left-color: #2b7acd;
+  color: #2b7acd;
+  font-weight: 700;
+}
+
+html[data-theme='classic'] .nav-badge {
+  background: #d9534f;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 10px;
+  padding: 0 5px;
+}
+
+html[data-theme='classic'] .uc-panel {
+  padding: 12px;
+}
+
+html[data-theme='classic'] .uc-panel h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #333;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+html[data-theme='classic'] .pf-row,
+html[data-theme='classic'] .form-row {
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+html[data-theme='classic'] .pf-row > label,
+html[data-theme='classic'] .field-label {
+  font-size: 12px;
+  color: #666;
+}
+
+html[data-theme='classic'] .item-row {
+  border-bottom: 1px dotted #e0e0e0;
+  padding: 8px 0;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .item-title {
+  color: #333;
+  font-size: 13px;
+}
+
+html[data-theme='classic'] .item-title:hover {
+  color: #2b7acd;
+  text-decoration: underline;
+}
+
+html[data-theme='classic'] .item-meta {
+  color: #999;
+  font-size: 11px;
+}
+
+html[data-theme='classic'] .switch-row {
+  border-bottom: 1px dotted #e0e0e0;
+  padding: 8px 0;
+}
+
+html[data-theme='classic'] .switch-text b {
+  font-size: 12px;
+  color: #333;
+}
+
+html[data-theme='classic'] .switch-text small {
+  font-size: 11px;
+  color: #999;
+}
+
+html[data-theme='classic'] .space-head {
+  padding: 12px;
+}
+
+html[data-theme='classic'] .space-meta,
+html[data-theme='classic'] .space-bio,
+html[data-theme='classic'] .space-stats {
+  font-size: 12px;
+  color: #888;
+}
+
+html[data-theme='classic'] .thread-row.thread-list,
+html[data-theme='classic'] .space-threads .thread-row {
+  border-bottom: 1px solid #e5e5e5;
+}
+
+html[data-theme='classic'] .space-threads .thread-title {
+  font-size: 13px;
+}
+
+/* ── 通知 / 发帖 / 弹窗 / 编辑器 ───────────────────────── */
+
+html[data-theme='classic'] .notify-head {
+  padding: 8px 12px;
+  background: #f7f7f7;
+  border-bottom: 1px solid #cdcdcd;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .post-card {
+  padding: 12px;
+}
+
+html[data-theme='classic'] .post-title {
+  font-size: 14px;
+  font-weight: 700;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e5e5e5;
+  margin-bottom: 12px;
+}
+
+html[data-theme='classic'] .form-input,
+html[data-theme='classic'] .form-select {
+  width: 100%;
+}
+
+html[data-theme='classic'] .modal-box {
+  border: 1px solid #cdcdcd;
+  border-radius: 0;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme='classic'] .modal-header {
+  background: #f2f2f2;
+  border-bottom: 1px solid #cdcdcd;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #333;
+}
+
+html[data-theme='classic'] .modal-footer {
+  background: #fafafa;
+  border-top: 1px solid #e5e5e5;
+  border-radius: 0;
+}
+
+html[data-theme='classic'] .rich-editor {
+  border: 1px solid #cdcdcd;
+  border-radius: 0;
+}
+
+html[data-theme='classic'] .editor-toolbar {
+  background: #f7f7f7;
+  border-bottom: 1px solid #e5e5e5;
+  border-radius: 0;
+}
+
+html[data-theme='classic'] .editor-content {
+  background: #fff;
+  font-size: 14px;
+  border-radius: 0;
+}
+
+html[data-theme='classic'] .editor-footer {
+  background: #fafafa;
+  border-top: 1px solid #e5e5e5;
+  font-size: 11px;
+  color: #999;
+}
+
+html[data-theme='classic'] .empty-state {
+  padding: 30px 0;
+  color: #999;
+}
+
+html[data-theme='classic'] .empty-text {
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .loading-text {
+  font-size: 12px;
+  color: #999;
+}
+
+html[data-theme='classic'] .announcement-bar {
+  border: 1px solid #cdcdcd;
+  background: #fffdf3;
+  border-radius: 0;
+}
+
+html[data-theme='classic'] .ann-label {
+  background: #2b7acd;
+  border-radius: 0;
+  color: #fff;
+  font-size: 11px;
+}
+
+html[data-theme='classic'] .ann-title {
+  font-size: 13px;
+}
+
+/* ── 页脚 ─────────────────────────────────────────────── */
+
+html[data-theme='classic'] .site-footer {
+  background: #f7f7f7;
+  border-top: 1px solid #cdcdcd;
+  margin-top: 10px;
+  padding: 14px 0 18px;
+  color: #777;
+  font-size: 12px;
+}
+
+html[data-theme='classic'] .perf-info {
+  color: #aaa;
+  font-size: 11px;
+}
+
+/* ── 窄屏适配 ─────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  html[data-theme='classic'] .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-theme='classic'] .forum-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-theme='classic'] .forum-body .forum-last {
+    grid-column: 1;
+    grid-row: auto;
+    max-width: 100%;
+    margin-top: 2px;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-theme='classic'] .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html[data-theme='classic'] .forum-cell {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  html[data-theme='classic'] .forum-icon-img {
+    width: 28px;
+    height: 28px;
+  }
+
+  html[data-theme='classic'] .forum-counts {
+    display: none;
+  }
+
+  html[data-theme='classic'] .col-author,
+  html[data-theme='classic'] .col-count {
+    display: none;
+  }
+
+  html[data-theme='classic'] .post-item {
+    display: block;
+  }
+
+  html[data-theme='classic'] .post-left {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #e5e5e5;
+    text-align: left;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  html[data-theme='classic'] .author-avatar {
+    width: 48px;
+    height: 48px;
+    margin: 0;
+  }
+
+  html[data-theme='classic'] .uc-layout {
+    display: block;
+  }
+}

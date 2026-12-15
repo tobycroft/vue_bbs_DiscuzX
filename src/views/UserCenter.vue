@@ -55,6 +55,17 @@
               <label>个人简介</label>
               <textarea v-model.trim="profileForm.bio" class="pf-textarea" rows="4" maxlength="300" />
             </div>
+            <div class="pf-row">
+              <label>界面风格</label>
+              <select v-model="themeForm" class="pf-select">
+                <option value="">跟随站点默认</option>
+                <option value="default">默认风格</option>
+                <option value="classic">经典风格（老版 Discuz）</option>
+              </select>
+              <button class="btn btn-ghost btn-small" :disabled="savingTheme" @click="saveTheme">
+                {{ savingTheme ? '切换中…' : '切换风格' }}
+              </button>
+            </div>
             <button class="btn btn-primary" :disabled="saving" @click="saveProfile">
               {{ saving ? '保存中…' : '保存' }}
             </button>
@@ -286,6 +297,8 @@ let historyBeforeTid = 0
 const avatarUrl = ref('')
 const saving = ref(false)
 const profileForm = ref({ gender: 0, location: '', bio: '' })
+const themeForm = ref('')
+const savingTheme = ref(false)
 const emailForm = ref({ email: '' })
 const passwordForm = ref({ oldPassword: '', newPassword: '' })
 const savingEmail = ref(false)
@@ -310,6 +323,7 @@ onMounted(async () => {
     profileForm.value.gender = userStore.profile.gender ?? 0
     profileForm.value.location = userStore.profile.location ?? ''
     profileForm.value.bio = userStore.profile.bio ?? ''
+    themeForm.value = userStore.profile.theme === 'classic' || userStore.profile.theme === 'default' ? userStore.profile.theme : ''
     avatarUrl.value = userStore.profile.avatar_url ?? ''
     emailForm.value.email = userStore.profile.email ?? ''
   }
@@ -513,6 +527,18 @@ async function saveProfile() {
     toast(e.message || '保存失败', 'error')
   } finally {
     saving.value = false
+  }
+}
+
+async function saveTheme() {
+  savingTheme.value = true
+  try {
+    await userStore.saveTheme(themeForm.value)
+    toast('界面风格已切换', 'success')
+  } catch (e) {
+    toast(e.message || '切换失败', 'error')
+  } finally {
+    savingTheme.value = false
   }
 }
 

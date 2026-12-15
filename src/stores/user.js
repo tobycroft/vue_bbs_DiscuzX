@@ -61,6 +61,11 @@ export const useUserStore = defineStore('user', {
         /* 静默 */
       }
     },
+    /** 保存界面风格偏好（空字符串表示跟随站点默认） */
+    async saveTheme(theme) {
+      await api.user.updateProfile({ theme })
+      this.profile = { ...(this.profile || {}), theme }
+    },
     logout() {
       this.uid = 0
       this.token = ''

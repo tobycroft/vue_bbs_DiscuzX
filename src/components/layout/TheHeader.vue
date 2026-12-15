@@ -1,11 +1,12 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import api from '@/api'
 import Avatar from '@/components/common/Avatar.vue'
 
+const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const siteStore = useSiteStore()
@@ -64,6 +65,29 @@ async function doLogout() {
         </div>
       </div>
     </div>
+
+    <!-- 老版（classic）皮肤专用导航条，默认主题下不渲染 -->
+    <nav class="classic-nav">
+      <div class="container classic-nav-inner">
+        <RouterLink to="/" class="classic-nav-item" :class="{ active: route.path === '/' }">论坛</RouterLink>
+        <RouterLink
+          :to="{ name: 'Search' }"
+          class="classic-nav-item"
+          :class="{ active: route.name === 'Search' }"
+        >搜索</RouterLink>
+        <RouterLink
+          to="/user/center"
+          class="classic-nav-item"
+          :class="{ active: route.path.startsWith('/user') }"
+        >我的</RouterLink>
+        <RouterLink
+          v-if="userStore.canManageReports"
+          :to="{ name: 'Moderation' }"
+          class="classic-nav-item"
+          :class="{ active: route.name === 'Moderation' }"
+        >内容管理</RouterLink>
+      </div>
+    </nav>
   </header>
 </template>
 
@@ -231,5 +255,9 @@ async function doLogout() {
 .logout-btn:hover {
   color: var(--color-danger);
   border-color: var(--color-danger);
+}
+
+.classic-nav {
+  display: none;
 }
 </style>
