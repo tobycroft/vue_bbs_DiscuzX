@@ -5,7 +5,7 @@ import api from '@/api'
 import { useSiteStore } from '@/stores/site'
 import { useUserStore } from '@/stores/user'
 import { useToast } from '@/components/common/useToast'
-import { stripHtml } from '@/utils/format'
+import { dateTime, stripHtml } from '@/utils/format'
 import LikeButton from '@/components/common/LikeButton.vue'
 import Modal from '@/components/common/Modal.vue'
 import ReportDialog from '@/components/common/ReportDialog.vue'
@@ -137,6 +137,34 @@ async function loadThreadMeta() {
   }
 }
 
+// 作者统计（主题数/帖子数/积分/等级）异步补齐：需要 COUNT 查询，
+// 单独接口按作者批量取，正文先渲染，不阻塞打开速度。
+async function loadAuthorStats() {
+  const snapshot = data.value
+  const posts = snapshot?.posts || []
+  const uids = [...new Set(posts.map((p) => p.author?.uid).filter((n) => n > 0))]
+  if (!uids.length) return
+  try {
+    const stats = await api.view.userStats(uids)
+    // 期间切换了分页/主题就丢弃，避免把旧数据写进新楼层
+    if (data.value !== snapshot) return
+    for (const p of snapshot.posts) {
+      const s = stats?.[String(p.author.uid)]
+      if (!s) continue
+      p.author.threads = Number(s.threads || 0)
+      p.author.posts = Number(s.posts || 0)
+      if (s.credits !== undefined) p.author.credits = Number(s.credits || 0)
+      p.author.groupLevel = Number(s.group_level || 0)
+      p.author.levelName = s.level_name || ''
+      p.author.levelProgress = Math.max(0, Math.min(100, Number(s.level_progress || 0)))
+      p.author.levelNext = Number(s.level_next || 0)
+      if (s.group_name) p.author.group = s.group_name
+    }
+  } catch {
+    /* 统计失败不影响正文 */
+  }
+}
+
 async function load() {
   loading.value = true
   threadMissing.value = false
@@ -149,6 +177,7 @@ async function load() {
     })
     data.value = result
     await loadThreadMeta()
+    loadAuthorStats()
   } catch (e) {
     data.value = null
     // 后端仅在主题确实不存在时返回 404；其余视为加载失败，避免误报“不存在”。
@@ -319,7 +348,7 @@ load()
         <div class="meta-left">
           <span class="meta-author" :style="{ color: data.info.author.color }">{{ data.info.author.name }}</span>
           <span class="meta-divider">|</span>
-          <span>发表于 {{ data.info.postTime }}</span>
+          <span>发表于 {{ dateTime(data.info.postTime) }}</span>
           <span class="meta-divider">|</span>
           <span>查看 {{ data.info.views.toLocaleString() }}</span>
           <span class="meta-divider">|</span>
@@ -381,7 +410,7 @@ load()
         <div class="post-right">
           <div class="post-meta-top">
             <span class="floor-tag">{{ floorLabel(post.floor) }}</span>
-            <span class="post-time">发表于 {{ post.time }}</span>
+            <span class="post-time">发表于 {{ dateTime(post.time) }}</span>
             <a href="#" class="post-anchor">#{{ post.floor }}</a>
           </div>
           <div class="post-content" v-html="post.contentHtml"></div>
@@ -392,7 +421,7 @@ load()
               <li v-for="(c, i) in post.comments" :key="i" class="comment-item">
                 <span class="comment-author">{{ c.author }}</span>
                 <span class="comment-text">{{ c.text }}</span>
-                <span class="comment-time">{{ c.time }}</span>
+                <span class="comment-time">{{ dateTime(c.time) }}</span>
               </li>
             </ul>
           </div>

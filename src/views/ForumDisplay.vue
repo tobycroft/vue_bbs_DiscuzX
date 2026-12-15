@@ -5,6 +5,7 @@ import api from '@/api'
 import { useSiteStore } from '@/stores/site'
 import { useUserStore } from '@/stores/user'
 import { useToast } from '@/components/common/useToast'
+import { relativeTime } from '@/utils/format'
 import Loading from '@/components/common/Loading.vue'
 
 const route = useRoute()
@@ -347,7 +348,7 @@ reload()
             <span class="num-views">{{ t.views.toLocaleString() }}</span>
           </div>
           <div class="col col-last">
-            <div class="last-time">{{ t.lastReply }}</div>
+            <div class="last-time">{{ relativeTime(t.lastReply) }}</div>
             <a href="#" class="last-author">{{ t.author }}</a>
           </div>
         </div>

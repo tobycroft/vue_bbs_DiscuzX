@@ -5,6 +5,7 @@ import api from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import { useToast } from '@/components/common/useToast'
+import { fullTime } from '@/utils/format'
 import Loading from '@/components/common/Loading.vue'
 
 const userStore = useUserStore()
@@ -231,7 +232,7 @@ onMounted(() => {
             </div>
             <p class="report-reason">{{ row.reason }}</p>
             <div class="report-meta">
-              举报人 {{ row.reporter_name || `UID ${row.reporter_uid}` }} · {{ row.dateline }}
+              举报人 {{ row.reporter_name || `UID ${row.reporter_uid}` }} · {{ fullTime(row.dateline) }}
               <template v-if="Number(row.status) > 0"> · 处理人 UID {{ row.handled_by }} · {{ row.handled_at }}</template>
             </div>
           </div>
@@ -282,7 +283,7 @@ onMounted(() => {
           <div v-for="t in visibleThreads" :key="t.tid" class="thread-item">
             <div class="thread-main">
               <RouterLink :to="`/thread/${t.tid}`" class="thread-link">{{ t.title }}</RouterLink>
-              <span class="section-hint">{{ t.forum_name || ('版块 ' + t.fid) }} · {{ t.author_name }} · LV{{ t.read_level || 0 }} · {{ t.dateline }}</span>
+              <span class="section-hint">{{ t.forum_name || ('版块 ' + t.fid) }} · {{ t.author_name }} · LV{{ t.read_level || 0 }} · {{ fullTime(t.dateline) }}</span>
             </div>
             <div class="thread-actions">
               <select :value="Number(t.read_level) || 0" class="fid-select" @change="setReadLevel(t, $event.target.value)">

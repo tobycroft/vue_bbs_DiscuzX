@@ -2,6 +2,7 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
+import { fullTime } from '@/utils/format'
 
 const siteStore = useSiteStore()
 const announcements = computed(() =>
@@ -32,7 +33,7 @@ onUnmounted(() => {
       <transition name="slide" mode="out-in">
         <RouterLink :key="current" :to="`/thread/${announcements[current]?.id}`" class="ann-item">
           <span class="ann-title">{{ announcements[current]?.title }}</span>
-          <span class="ann-time">{{ announcements[current]?.time }}</span>
+          <span class="ann-time">{{ fullTime(announcements[current]?.time) }}</span>
         </RouterLink>
       </transition>
     </div>

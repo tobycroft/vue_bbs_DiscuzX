@@ -1,5 +1,7 @@
 import request from './request'
 
+import { toDateTimeString } from '@/utils/format'
+
 /**
  * 接口定义（与 go_bbs_DiscuzX /v1 路由一一对应）。
  * 所有方法 resolve 的是 RET 的 data 字段；失败 reject ApiError。
@@ -281,8 +283,8 @@ const normalizeThreadRow = (raw = {}) => ({
   replies: toNum(raw.replies),
   views: toNum(raw.views),
   likes: toNum(raw.likes),
-  time: toStr(raw.dateline),
-  lastReply: toStr(raw.lastpost),
+  time: toDateTimeString(raw.dateline),
+  lastReply: toDateTimeString(raw.lastpost),
   pinned: toNum(raw.displayorder) > 0,
   essence: toNum(raw.digest) > 0,
   hot: toNum(raw.views) >= 10000 || toNum(raw.likes) >= 50,
@@ -296,7 +298,7 @@ const normalizeThreadDetail = (data = {}) => {
     return {
       pid: toNum(p.pid, i + 1),
       floor: toNum(p.position, i + 1),
-      time: toStr(p.dateline),
+      time: toDateTimeString(p.dateline),
       contentHtml: toStr(p.content_html || p.contentHtml),
       support: toNum(p.likes),
       oppose: 0,
@@ -333,7 +335,7 @@ const normalizeThreadDetail = (data = {}) => {
       favCount: 0,
       pageCount: toNum(data.pageCount, 1),
       author: { name: toStr(t.author_name), color: '#333' },
-      postTime: toStr(t.dateline),
+      postTime: toDateTimeString(t.dateline),
       forumName: '',
       sectionName: '',
       viewLevel: toNum(data.view_level),
@@ -355,7 +357,7 @@ const normalizeDashboardRow = (raw = {}) => ({
   title: toStr(raw.title),
   typeName: toStr(raw.type_name ?? raw.typeName),
   author: toStr(raw.author_name ?? raw.author ?? raw.lastposter),
-  time: toStr(raw.dateline ?? raw.lastpost),
+  time: toDateTimeString(raw.dateline ?? raw.lastpost),
   replies: toNum(raw.replies),
   views: toNum(raw.views),
   likes: toNum(raw.likes),
@@ -401,6 +403,12 @@ const view = {
     return { list: (data?.list || []).map(normalizeThreadRow), hasMore: !!data?.has_more }
   },
   threadDetail: async (tid, options = {}) => normalizeThreadDetail(await thread.detail(tid, options)),
+  // 帖子页作者卡异步补数据：主题数/帖子数/积分/等级，一次批量取 50 个作者
+  userStats: async (uids = []) => {
+    const list = [...new Set(uids.map(Number).filter((n) => n > 0))].slice(0, 50)
+    if (!list.length) return {}
+    return (await request.get(`/user/stats/${list.join(',')}`)) || {}
+  },
 }
 
 export default { auth, forum, thread, user, interact, moderation, chat, admin, upload, search, view }
