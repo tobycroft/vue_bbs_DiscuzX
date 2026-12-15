@@ -12,6 +12,26 @@ const siteStore = useSiteStore()
 const userStore = useUserStore()
 const { toast } = useToast()
 
+// 未读判定：记录上次浏览时间（本地时区，格式与后端 dateline 一致），
+// 主题最后回复/发帖时间晚于该时间即视为“新帖”。
+const LAST_VISIT_KEY = 'bbs_last_visit'
+const pad2 = (n) => String(n).padStart(2, '0')
+const nowStamp = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`
+}
+const lastVisit = (() => {
+  try {
+    const prev = localStorage.getItem(LAST_VISIT_KEY) || ''
+    localStorage.setItem(LAST_VISIT_KEY, nowStamp())
+    return prev
+  } catch {
+    return ''
+  }
+})()
+const isNew = (row) =>
+  !!lastVisit && (String(row.lastReply || '') > lastVisit || String(row.time || '') > lastVisit)
+
 const fid = computed(() => Number(route.params.fid))
 const forum = ref(null)
 const forumLoading = ref(false)
@@ -313,6 +333,7 @@ reload()
             <span v-if="!t.pinned && !t.essence && !t.hot" class="tag tag-normal">普通</span>
           </div>
           <div class="col col-title">
+            <span v-if="isNew(t)" class="tag tag-new" title="上次访问后有新回复">新</span>
             <span v-if="t.typeName" class="thread-type">{{ t.typeName }}</span>
             <RouterLink :to="`/thread/${t.tid}`" class="thread-title" :class="{ hot: t.hot }" :title="t.title">
               {{ t.title }}
@@ -773,6 +794,14 @@ reload()
 .tag-normal {
   background: #f5f5f5;
   color: var(--color-text-light);
+}
+
+/* 未读新帖标记：最后回复晚于上次访问时间 */
+.tag-new {
+  background: #e8f8ee;
+  color: #17a54a;
+  border: 1px solid #b7e6c8;
+  font-weight: 600;
 }
 
 .thread-type {

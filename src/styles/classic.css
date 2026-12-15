@@ -1550,3 +1550,36 @@ html[data-theme='classic'] .perf-info {
     display: block;
   }
 }
+
+/* ── 站点统计行 / 未读新帖标记 ───────────────────────────── */
+
+html[data-theme='classic'] .forum-stats-line {
+  padding: 8px 10px;
+  font-size: 12px;
+  color: #666;
+  background: #f7f7f7;
+}
+
+html[data-theme='classic'] .forum-stats-line .stat-item em {
+  color: #c00;
+  font-weight: 400;
+}
+
+html[data-theme='classic'] .forum-stats-line .stat-newest {
+  color: #2b7acd;
+}
+
+html[data-theme='classic'] .forum-stats-line .stat-sep {
+  color: #ccc;
+}
+
+html[data-theme='classic'] .tag-new {
+  background: #f2fbf5;
+  border: 1px solid #a6dcb8;
+  border-radius: 0;
+  color: #169e45;
+  font-size: 10px;
+  line-height: 15px;
+  padding: 0 4px;
+  font-weight: 400;
+}

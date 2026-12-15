@@ -32,6 +32,15 @@ export const useSiteStore = defineStore('site', {
         /* 隐私模式下忽略 */
       }
     },
+    // 仅刷新统计（首页统计行），避免整棵版块树重复请求。
+    async refreshStats() {
+      try {
+        const stats = await api.view.stats()
+        if (stats) this.stats = stats
+      } catch {
+        /* 统计是装饰性数据，失败不打扰用户 */
+      }
+    },
     async load(force = false) {
       if (this.loaded && !force) return
       if (this.loading) return
