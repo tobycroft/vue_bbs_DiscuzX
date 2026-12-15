@@ -32,6 +32,7 @@ const activeTheme = computed(() => {
 })
 watchEffect(() => {
   document.documentElement.dataset.theme = activeTheme.value
+  document.documentElement.dataset.layout = siteStore.widthMode
 })
 
 // 站点名异步加载完成后，刷新当前页面标题（路由标题用站点名后缀）。

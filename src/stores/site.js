@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import api from '@/api'
 
+const WIDTH_KEY = 'bbs_width_mode'
+
 /** 站点公共数据：版块树、统计、在线会员（首页/导航共用） */
 export const useSiteStore = defineStore('site', {
   state: () => ({
@@ -11,6 +13,8 @@ export const useSiteStore = defineStore('site', {
     siteFooter: '',
     // 全站默认界面风格：default=现行样式，classic=老版 Discuz 风格（后台可切换）
     siteTheme: 'default',
+    // 经典皮肤的版式：wide=满屏（默认），narrow=窄版 960px；按浏览器记忆
+    widthMode: localStorage.getItem(WIDTH_KEY) === 'narrow' ? 'narrow' : 'wide',
     forumClosed: false,
     loaded: false,
     loading: false,
@@ -20,6 +24,14 @@ export const useSiteStore = defineStore('site', {
     announcements: (s) => s.stats?.announcements || [],
   },
   actions: {
+    setWidthMode(mode) {
+      this.widthMode = mode === 'narrow' ? 'narrow' : 'wide'
+      try {
+        localStorage.setItem(WIDTH_KEY, this.widthMode)
+      } catch {
+        /* 隐私模式下忽略 */
+      }
+    },
     async load(force = false) {
       if (this.loaded && !force) return
       if (this.loading) return

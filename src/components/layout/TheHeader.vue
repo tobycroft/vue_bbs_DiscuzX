@@ -17,6 +17,11 @@ function doSearch() {
   if (kw) router.push({ name: 'Search', query: { keyword: kw } })
 }
 
+// 经典皮肤的宽版/窄版切换（仅影响 classic 皮肤，默认宽版）
+function toggleWidth() {
+  siteStore.setWidthMode(siteStore.widthMode === 'narrow' ? 'wide' : 'narrow')
+}
+
 async function doLogout() {
   try {
     await api.auth.logout()
@@ -86,6 +91,9 @@ async function doLogout() {
           class="classic-nav-item"
           :class="{ active: route.name === 'Moderation' }"
         >内容管理</RouterLink>
+        <button type="button" class="classic-width-toggle" @click="toggleWidth">
+          {{ siteStore.widthMode === 'narrow' ? '切换到宽版' : '切换到窄版' }}
+        </button>
       </div>
     </nav>
   </header>

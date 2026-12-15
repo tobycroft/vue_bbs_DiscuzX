@@ -44,7 +44,7 @@ html[data-theme='classic'] a:hover {
 
 html[data-theme='classic'] .container {
   width: 98%;
-  max-width: 1600px;
+  max-width: none;
   margin: 0 auto;
   padding: 0;
 }
@@ -172,6 +172,34 @@ html[data-theme='classic'] .classic-nav-item.active {
   background: #1f5f9e;
   color: #fff;
   font-weight: 700;
+}
+
+/* 宽版 / 窄版切换（Discuz 的「切换到窄版」，默认满屏） */
+html[data-theme='classic'] .classic-width-toggle {
+  margin-left: auto;
+  margin-right: 12px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.14);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+html[data-theme='classic'] .classic-width-toggle:hover {
+  background: #1f5f9e;
+}
+
+html[data-theme='classic'][data-layout='narrow'] .container {
+  width: 960px;
+  max-width: 96%;
+  margin: 0 auto;
+  padding: 0;
+}
+
+html[data-theme='classic'][data-layout='narrow'] .dashboard-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* ── 区块 / 卡片（.card → .bm） ──────────────────────────── */
