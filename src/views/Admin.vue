@@ -86,6 +86,12 @@
                 </label>
               </div>
             </div>
+            <div class="refresh-row">
+              <label class="settings-field"><span>刷新间隔（秒）</span><input v-model.number="dashboardForm.dashboard_refresh_interval" class="small-input" type="number" min="5" max="86400" /></label>
+              <button class="small-btn" type="button" :disabled="refreshBusy" @click="refreshDashboardNow">{{ refreshBusy ? '刷新中…' : '立即刷新看板' }}</button>
+              <span class="section-hint" v-if="dashboardRefresh.last_refresh_at">上次 {{ formatTs(dashboardRefresh.last_refresh_at) }}（{{ refreshOkText }}）· 下次约 {{ dashboardRefresh.next_refresh_in }}s 后</span>
+              <span class="section-hint" v-else>尚未写入缓存：保存配置或点击「立即刷新」后，首页看板才会从 Redis 取到数据</span>
+            </div>
             <button class="primary-btn" type="submit" :disabled="settingsSaving">保存配置</button>
           </form>
         </section>
@@ -271,9 +277,21 @@ const dashboardFields = [
   { key: 'dashboard_latest_replies_count', label: '最新回复数量' },
   { key: 'dashboard_hot_topics_count', label: '最新热帖数量' },
 ]
-const defaultDashboardSettings = () => ({ dashboard_image_count: 12, dashboard_latest_threads_count: 12, dashboard_latest_replies_count: 12, dashboard_hot_topics_count: 12, dashboard_source_fids: [] })
+const defaultDashboardSettings = () => ({ dashboard_image_count: 12, dashboard_latest_threads_count: 12, dashboard_latest_replies_count: 12, dashboard_hot_topics_count: 12, dashboard_source_fids: [], dashboard_refresh_interval: 60 })
 const dashboardForm = reactive(defaultDashboardSettings())
 const settingsSaving = ref(false)
+// 看板刷新状态：后台定时写入 Redis；这里展示上次刷新、距下次刷新倒计时，并支持手动立即刷新。
+const dashboardRefresh = reactive({ interval: 60, last_refresh_at: 0, last_refresh_ok: false, next_refresh_in: 0 })
+const refreshBusy = ref(false)
+function formatTs(ts) { return ts ? new Date(ts * 1000).toLocaleString() : '—' }
+const refreshOkText = computed(() => (dashboardRefresh.last_refresh_at ? (dashboardRefresh.last_refresh_ok ? '成功' : '失败') : ''))
+async function loadDashboardRefreshStatus() {
+  try { const data = await api.admin.dashboardRefreshStatus(); if (data) Object.assign(dashboardRefresh, data) } catch { /* 状态拉取失败不打扰 */ }
+}
+async function refreshDashboardNow() {
+  refreshBusy.value = true
+  try { const data = await api.admin.dashboardRefreshNow(); if (data) Object.assign(dashboardRefresh, data); toast('看板已立即刷新', 'success') } catch (e) { handleError(e, '看板刷新失败') } finally { refreshBusy.value = false }
+}
 // 全选来源板块：只勾现有板块，避免把历史脏 fid 带回去。
 function selectAllSourceFids() {
   dashboardForm.dashboard_source_fids = forumOptions.value.map((f) => f.id)
@@ -408,10 +426,15 @@ async function saveDashboardSettings() {
       if (!Number.isInteger(n) || n < 1 || n > 50) { toast(item.label + '需为 1 到 50', 'warning'); return }
       payload[item.key] = n
     }
+    const interval = Number(dashboardForm.dashboard_refresh_interval)
+    if (!Number.isInteger(interval) || interval < 5 || interval > 86400) { toast('刷新间隔需为 5 到 86400 秒', 'warning'); return }
     payload.dashboard_source_fids = (dashboardForm.dashboard_source_fids || []).map(Number)
+    payload.dashboard_refresh_interval = interval
     const data = await api.admin.updateDashboardSettings(payload)
     Object.assign(dashboardForm, defaultDashboardSettings(), data || {})
     dashboardForm.dashboard_source_fids = (data?.dashboard_source_fids || []).map(Number)
+    dashboardForm.dashboard_refresh_interval = Number(data?.dashboard_refresh_interval) || 60
+    await loadDashboardRefreshStatus()
     toast('看板配置已保存', 'success')
   } catch (e) { handleError(e, '看板配置保存失败') } finally { settingsSaving.value = false }
 }
@@ -540,7 +563,7 @@ async function checkAdmin() {
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
   await loadUsers()
   if (authError.value) return
-  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadCollectorSettings(), loadForumTree(), loadLoginRecords()])
+  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadCollectorSettings(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
   checking.value = false
 }
 function retry() { checkAdmin() }
@@ -563,7 +586,18 @@ async function adjustCredits(user) {
   busyUids[user.uid] = true
   try { const data = await api.admin.adjustCredits(user.uid, delta, form.remark); user.credits = Number(data?.credits ?? (Number(user.credits) || 0) + delta); form.delta = 0; form.remark = ''; toast('积分已调整', 'success') } catch (e) { handleError(e, '积分调整失败') } finally { busyUids[user.uid] = false }
 }
-onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
+let refreshTickCount = 0
+onMounted(() => {
+  siteStore.load().catch(() => {})
+  checkAdmin()
+  // 看板设置页激活时：每秒走倒计时，每 15 秒向后台拉一次真实刷新状态。
+  setInterval(() => {
+    if (activePanel.value !== 'dashboard') return
+    if (dashboardRefresh.next_refresh_in > 0) dashboardRefresh.next_refresh_in -= 1
+    refreshTickCount += 1
+    if (refreshTickCount % 15 === 0) loadDashboardRefreshStatus()
+  }, 1000)
+})
 </script>
 
 <style scoped>
@@ -592,6 +626,7 @@ onMounted(() => { siteStore.load().catch(() => {}); checkAdmin() })
 .settings-field .small-input { width: 96px; }
 .source-picker { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--color-border-light); }
 .source-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.refresh-row { width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--color-border-light); }
 .source-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 12px; max-height: 260px; overflow: auto; padding: 8px 10px; border: 1px solid var(--color-border-light); border-radius: 4px; background: #fbfcfe; }
 .source-item { min-width: 0; }
 .source-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
