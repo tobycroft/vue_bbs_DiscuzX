@@ -36,6 +36,9 @@ const forum = {
 const thread = {
   detail: (tid, { page = 1, limit = 20 } = {}) =>
     request.get(`/thread/${tid}`, { params: { page, limit } }),
+  // 只看楼主：独立接口，只返回本帖作者的楼层
+  authorPosts: (tid, { page = 1, limit = 20 } = {}) =>
+    request.get(`/thread/${tid}/author-posts`, { params: { page, limit } }),
   permission: (tid) => request.get(`/thread/${tid}/permission`),
   likeStatus: (likeType, itemId) =>
     request.get('/interact/like/status', { params: { like_type: likeType, item_id: itemId } }),
@@ -412,6 +415,7 @@ const view = {
     return { list: (data?.list || []).map(normalizeThreadRow), hasMore: !!data?.has_more }
   },
   threadDetail: async (tid, options = {}) => normalizeThreadDetail(await thread.detail(tid, options)),
+  threadAuthorPosts: async (tid, options = {}) => normalizeThreadDetail(await thread.authorPosts(tid, options)),
   // 帖子页作者卡异步补数据：主题数/帖子数/积分/等级，一次批量取 50 个作者
   userStats: async (uids = []) => {
     const list = [...new Set(uids.map(Number).filter((n) => n > 0))].slice(0, 50)

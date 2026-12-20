@@ -24,6 +24,8 @@ const threadMissing = ref(false)
 const threadError = ref('')
 const page = ref(1)
 const pageSize = 30
+// 「只看楼主」开关：开启后走独立接口，只展示本帖作者的楼层
+const onlyOP = ref(false)
 
 const permission = ref({
   can_edit: false,
@@ -179,10 +181,15 @@ async function load() {
   threadError.value = ''
   data.value = null
   try {
-    const result = await api.view.threadDetail(tid.value, { page: page.value, limit: pageSize })
-    result.posts.forEach((p) => {
-      p.floor = (page.value - 1) * pageSize + p.floor
-    })
+    const result = onlyOP.value
+      ? await api.view.threadAuthorPosts(tid.value, { page: page.value, limit: pageSize })
+      : await api.view.threadDetail(tid.value, { page: page.value, limit: pageSize })
+    // 完整视图的楼层按页内序号推算；只看楼主时 position 是真实楼层号，直接沿用。
+    if (!onlyOP.value) {
+      result.posts.forEach((p) => {
+        p.floor = (page.value - 1) * pageSize + p.floor
+      })
+    }
     data.value = result
     await loadThreadMeta()
     loadAuthorStats()
@@ -203,6 +210,13 @@ async function load() {
 function goPage(p) {
   if (p === '...' || p < 1 || p > totalPages.value || p === page.value) return
   page.value = p
+  load()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function toggleOnlyOP() {
+  onlyOP.value = !onlyOP.value
+  page.value = 1
   load()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -304,6 +318,7 @@ async function submitReply() {
 
 watch(() => route.params.tid, () => {
   page.value = 1
+  onlyOP.value = false
   load()
 })
 watch(() => userStore.isLogin, () => {
@@ -363,6 +378,12 @@ load()
           <span>回复 {{ data.info.replies }}</span>
         </div>
         <div class="meta-right">
+          <button
+            type="button"
+            class="head-act"
+            :class="{ 'head-act-active': onlyOP }"
+            @click="toggleOnlyOP"
+          >{{ onlyOP ? '查看全部' : '只看楼主' }}</button>
           <LikeButton
             v-model:liked="likeState.liked"
             v-model:count="likeState.count"
@@ -381,6 +402,11 @@ load()
         <span>其他会员的回复内容仅楼主与管理人员可见。</span>
         <span v-if="data.info.onlyAuthorVisible" class="oa-self">你是楼主或管理人员，可查看全部回复内容。</span>
       </div>
+    </div>
+
+    <div v-if="onlyOP && !loading" class="card only-op-banner">
+      <span>正在只看楼主：仅显示楼主发布的 {{ data.total }} 条内容，其他人的楼层已隐藏。</span>
+      <button type="button" class="only-op-link" @click="toggleOnlyOP">查看全部</button>
     </div>
 
     <div ref="postList" class="post-list">
@@ -474,7 +500,7 @@ load()
     </div>
 
     <div class="card post-pagination">
-      <div class="page-info-text">{{ loading ? '加载中…' : `共 ${totalReplies + 1} 楼，${totalPages} 页` }}</div>
+      <div class="page-info-text">{{ loading ? '加载中…' : onlyOP ? `楼主共 ${data.total} 条，${totalPages} 页` : `共 ${totalReplies + 1} 楼，${totalPages} 页` }}</div>
       <div class="page-btns">
         <a href="#" class="page-btn" :class="{ disabled: page <= 1 }" @click.prevent="goPage(page - 1)">‹ 上一页</a>
         <a v-for="p in visiblePages" :key="p" href="#" class="page-num" :class="{ active: p === page, ellipsis: p === '...' }" @click.prevent="goPage(p)">{{ p }}</a>
@@ -714,6 +740,38 @@ load()
 .head-act-primary:hover {
   background: var(--color-primary-dark);
   color: #fff;
+}
+
+.head-act-active {
+  border-color: var(--color-primary);
+  background: rgba(43, 124, 255, 0.08);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.only-op-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.only-op-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--color-primary);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.only-op-link:hover {
+  text-decoration: underline;
 }
 
 .post-list {
