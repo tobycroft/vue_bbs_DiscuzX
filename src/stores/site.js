@@ -32,6 +32,17 @@ export const useSiteStore = defineStore('site', {
         /* 隐私模式下忽略 */
       }
     },
+    // 进入版块后标记已读，并刷新版块树让 icon 角标即时消失。
+    // 未登录或请求失败不打扰用户，保持原状态即可。
+    async markForumRead(fid) {
+      if (!fid) return
+      try {
+        await api.forum.markRead(fid)
+        this.forumTree = await api.view.tree()
+      } catch {
+        /* 未读状态是装饰性数据，失败不打扰用户 */
+      }
+    },
     // 仅刷新统计（首页统计行），避免整棵版块树重复请求。
     async refreshStats() {
       try {

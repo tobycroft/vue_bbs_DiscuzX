@@ -25,6 +25,8 @@ const forum = {
   dashboardHot: () => request.get('/forum/dashboard/hot'),
   dashboardImages: () => request.get('/forum/dashboard/images'),
   detail: (fid) => request.get(`/forum/${fid}`),
+  // 把当前用户在版块的已读游标推到最新（只有新主题会触发角标）
+  markRead: (fid) => request.post(`/forum/${fid}/read`),
   // 游标分页：before_<order> / before_tid 为上一页最后一个值（首页留空）
   threads: (fid, { order = 'lastpost', cursor = '', beforeTid = 0, typeid = 0, digest = 0, limit = 20 } = {}) => {
     const params = { order, before_tid: beforeTid, typeid, digest, limit }
@@ -218,6 +220,7 @@ function normalizeForum(raw = {}) {
     userLevel: toNum(raw.user_level, 1),
     canAccess: raw.can_access !== false,
     canPost: raw.can_post !== false,
+    hasNewThreads: !!raw.has_new_threads,
     iconUrl: iconUrl(name),
     iconWidth: 100,
     subForums: (raw.subforums || []).map(normalizeForum),

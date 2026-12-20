@@ -106,6 +106,8 @@ async function loadForum() {
   forum.value = null
   try {
     forum.value = await api.view.forumDetail(fid.value)
+    // 进入版块即视为已读，首页版块 icon 的「新」角标随之消失。
+    siteStore.markForumRead(fid.value)
   } catch (e) {
     forum.value = null
     // 后端仅在版块确实不存在时返回 404；其余视为加载失败，避免误报“被移除”。
@@ -266,7 +268,10 @@ reload()
       </div>
       <div class="sub-forum-grid">
         <RouterLink v-for="sub in forum.subForums" :key="sub.id" :to="`/forum/${sub.id}`" class="sub-forum-item">
-          <div class="sub-forum-icon">📂</div>
+          <div class="sub-forum-icon">
+            📂
+            <span v-if="sub.hasNewThreads" class="sub-new-flag" title="有新主题">新</span>
+          </div>
           <div class="sub-forum-body">
             <div class="sub-forum-name">{{ sub.name }}</div>
             <div class="sub-forum-meta">
@@ -551,6 +556,7 @@ reload()
 }
 
 .sub-forum-icon {
+  position: relative;
   width: 36px;
   height: 36px;
   border-radius: 4px;
@@ -560,6 +566,23 @@ reload()
   justify-content: center;
   font-size: 18px;
   flex-shrink: 0;
+}
+
+.sub-new-flag {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: #f5222d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
 }
 
 .sub-forum-body {

@@ -25,10 +25,13 @@ const forumSections = computed(() => siteStore.forumTree.map((section) => ({
       </div>
 
       <div class="forum-grid">
-        <div v-for="forum in section.forums" :key="forum.id" class="forum-cell">
-          <RouterLink :to="`/forum/${forum.id}`" class="forum-icon-link">
-            <img :src="forum.iconUrl" :width="forum.iconWidth" :alt="forum.name" class="forum-icon-img" />
-          </RouterLink>
+        <div v-for="forum in section.forums" :key="forum.id" class="forum-cell" :class="{ 'forum-cell-new': forum.hasNewThreads }">
+          <div class="forum-icon-wrap">
+            <RouterLink :to="`/forum/${forum.id}`" class="forum-icon-link">
+              <img :src="forum.iconUrl" :width="forum.iconWidth" :alt="forum.name" class="forum-icon-img" />
+            </RouterLink>
+            <span v-if="forum.hasNewThreads" class="new-thread-flag" title="有新主题">新</span>
+          </div>
           <div class="forum-body">
             <div class="forum-name-row">
               <RouterLink :to="`/forum/${forum.id}`" class="forum-name">{{ forum.name }}</RouterLink>
@@ -102,6 +105,39 @@ const forumSections = computed(() => siteStore.forumTree.map((section) => ({
 
 .forum-cell:hover {
   background: #fafcff;
+}
+
+/* 有新主题：整格轻微高亮 + icon 右上角红点 */
+.forum-cell-new {
+  background: #fff8f8;
+  box-shadow: inset 3px 0 0 #f5222d;
+}
+
+.forum-cell-new:hover {
+  background: #fff2f2;
+}
+
+.forum-icon-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.new-thread-flag {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: #f5222d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
 }
 
 .forum-cell:nth-child(2n) {
