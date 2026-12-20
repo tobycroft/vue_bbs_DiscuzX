@@ -147,7 +147,8 @@ const admin = {
   collectorSettings: () => request.get('/admin/collector-settings'),
   updateCollectorSettings: (payload) => request.put('/admin/collector-settings', payload),
   forumStatus: () => request.get('/admin/forum-status'),
-  updateForumStatus: (closed) => request.put('/admin/forum-status', { closed }),
+  // 兼容旧调用：传 boolean 时只改论坛开关；传对象可同时改注册/登录开关。
+  updateForumStatus: (payload) => request.put('/admin/forum-status', typeof payload === 'boolean' ? { closed: payload } : payload),
   forumLevels: () => request.get('/admin/forum-levels'),
   updateForumLevels: (fid, viewScope, viewLevel, postLevel, replyLevel) =>
     request.put('/admin/forum-levels', { fid, view_scope: viewScope, view_level: viewLevel, post_level: postLevel, reply_level: replyLevel }),

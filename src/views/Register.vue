@@ -1,6 +1,7 @@
 <template>
   <div class="auth-page container">
     <div class="auth-card">
+      <template v-if="siteStore.registrationEnabled">
       <h2 class="auth-title">注册新账号</h2>
       <form class="auth-form" @submit.prevent="submit">
         <div class="form-row">
@@ -25,26 +26,36 @@
           已有账号？<router-link :to="{ name: 'Login' }">直接登录</router-link>
         </p>
       </form>
+      </template>
+      <template v-else>
+        <h2 class="auth-title">注册已关闭</h2>
+        <p class="auth-closed-tip">当前站点未开放注册，请联系管理员。</p>
+        <p class="auth-alt"><router-link :to="{ name: 'Login' }">返回登录</router-link></p>
+      </template>
     </div>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref, onMounted } from 'vue'
+import { reactive, ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/api'
 import { useUserStore } from '@/stores/user'
+import { useSiteStore } from '@/stores/site'
 import { useToast } from '@/components/common/useToast'
 
 const router = useRouter()
 const userStore = useUserStore()
+const siteStore = useSiteStore()
 const { toast } = useToast()
 
 const form = reactive({ username: '', password: '', password2: '', captcha_code: '' })
 const captcha = reactive({ id: '', image: '' })
 const busy = ref(false)
 
-onMounted(loadCaptcha)
+onMounted(() => { if (siteStore.registrationEnabled) loadCaptcha() })
+// 站点设置异步加载；若开关后来变为开启且验证码还没加载，补一次。
+watch(() => siteStore.registrationEnabled, (enabled) => { if (enabled && !captcha.image) loadCaptcha() })
 
 async function loadCaptcha() {
   try {
@@ -60,6 +71,10 @@ async function loadCaptcha() {
 }
 
 async function submit() {
+  if (!siteStore.registrationEnabled) {
+    toast('注册已关闭', 'warning')
+    return
+  }
   if (form.username.length < 3 || form.username.length > 20) {
     toast('用户名需要 3~20 个字符', 'warning')
     return
@@ -114,6 +129,12 @@ async function submit() {
   margin: 0 0 20px;
   text-align: center;
   font-size: 18px;
+}
+.auth-closed-tip {
+  margin: 0 0 18px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  text-align: center;
 }
 .form-row {
   margin-bottom: 14px;

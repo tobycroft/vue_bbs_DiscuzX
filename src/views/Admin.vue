@@ -66,6 +66,18 @@
             <button v-if="userStore.isSuperAdmin" class="primary-btn" type="button" :disabled="forumStatusSaving" @click="setForumClosed(!forumClosed)">{{ forumClosed ? '开启论坛' : '关闭论坛' }}</button>
             <span v-else class="section-hint">仅超级管理员可切换论坛开关</span>
           </div>
+          <form class="settings-form" @submit.prevent="saveAuthSettings">
+            <div class="settings-row">
+              <span class="row-label">注册开关</span>
+              <label class="inline-check"><input v-model="authForm.registration_enabled" type="checkbox" :disabled="!userStore.isSuperAdmin" /> 允许新用户注册</label>
+            </div>
+            <div class="settings-row">
+              <span class="row-label">登录开关</span>
+              <label class="inline-check"><input v-model="authForm.login_enabled" type="checkbox" :disabled="!userStore.isSuperAdmin" /> 允许普通用户登录（管理员始终可登录）</label>
+            </div>
+            <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="authSaving || !userStore.isSuperAdmin">{{ authSaving ? '保存中…' : '保存注册/登录设置' }}</button></div>
+            <p class="section-hint">关闭只拦截新注册 / 新登录；已登录用户的令牌不会失效。</p>
+          </form>
         </section>
 
         <section v-show="activePanel === 'dashboard'" class="card settings-card">
@@ -318,6 +330,8 @@ const siteSaving = ref(false)
 const logoUploading = ref(false)
 const forumClosed = ref(false)
 const forumStatusSaving = ref(false)
+const authForm = reactive({ registration_enabled: true, login_enabled: true })
+const authSaving = ref(false)
 const forumLevels = ref([])
 const levelLoading = ref(false)
 const levelSaving = ref(false)
@@ -420,10 +434,32 @@ async function saveSiteSettings() {
     toast('站点设置已保存', 'success')
   } catch (e) { handleError(e, '站点设置保存失败') } finally { siteSaving.value = false }
 }
-async function loadForumStatus() { try { const data = await api.admin.forumStatus(); forumClosed.value = !!data?.closed } catch (e) { handleError(e, '论坛状态加载失败') } }
+async function loadForumStatus() {
+  try {
+    const data = await api.admin.forumStatus()
+    forumClosed.value = !!data?.closed
+    authForm.registration_enabled = data?.registration_enabled !== false
+    authForm.login_enabled = data?.login_enabled !== false
+  } catch (e) { handleError(e, '论坛状态加载失败') }
+}
 async function setForumClosed(closed) {
   forumStatusSaving.value = true
   try { const data = await api.admin.updateForumStatus(closed); forumClosed.value = !!data?.closed; await siteStore.load(true); toast(forumClosed.value ? '论坛已关闭' : '论坛已开放', 'success') } catch (e) { handleError(e, '论坛状态保存失败') } finally { forumStatusSaving.value = false }
+}
+async function saveAuthSettings() {
+  authSaving.value = true
+  try {
+    const data = await api.admin.updateForumStatus({
+      closed: forumClosed.value,
+      registration_enabled: authForm.registration_enabled,
+      login_enabled: authForm.login_enabled,
+    })
+    forumClosed.value = !!data?.closed
+    authForm.registration_enabled = data?.registration_enabled !== false
+    authForm.login_enabled = data?.login_enabled !== false
+    await siteStore.load(true)
+    toast('注册/登录设置已保存', 'success')
+  } catch (e) { handleError(e, '注册/登录设置保存失败') } finally { authSaving.value = false }
 }
 async function loadDashboardSettings() {
   try {

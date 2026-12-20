@@ -2,6 +2,7 @@
   <div class="auth-page container">
     <div class="auth-card">
       <h2 class="auth-title">登录 DiscuzX 社区</h2>
+      <p v-if="!siteStore.loginEnabled" class="auth-notice">登录已关闭，仅管理员可登录。</p>
       <form class="auth-form" @submit.prevent="submit">
         <div class="form-row">
           <input v-model.trim="form.username" type="text" placeholder="用户名" autocomplete="username" required />
@@ -19,7 +20,7 @@
           {{ busy ? '登录中…' : '登 录' }}
         </button>
         <p class="auth-alt">
-          还没有账号？<router-link :to="{ name: 'Register' }">立即注册</router-link>
+          还没有账号？<router-link v-if="siteStore.registrationEnabled" :to="{ name: 'Register' }">立即注册</router-link><span v-else>注册已关闭</span>
         </p>
       </form>
     </div>
@@ -31,11 +32,13 @@ import { reactive, ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '@/api'
 import { useUserStore } from '@/stores/user'
+import { useSiteStore } from '@/stores/site'
 import { useToast } from '@/components/common/useToast'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
+const siteStore = useSiteStore()
 const { toast } = useToast()
 
 const form = reactive({ username: '', password: '', captcha_code: '' })
@@ -100,6 +103,15 @@ async function submit() {
   margin: 0 0 20px;
   text-align: center;
   font-size: 18px;
+}
+.auth-notice {
+  margin: -8px 0 16px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #fff7e6;
+  color: #ad6800;
+  font-size: 12px;
+  text-align: center;
 }
 .form-row {
   margin-bottom: 14px;

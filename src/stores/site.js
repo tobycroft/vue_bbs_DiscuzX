@@ -16,6 +16,9 @@ export const useSiteStore = defineStore('site', {
     // 经典皮肤的版式：wide=满屏（默认），narrow=窄版 960px；按浏览器记忆
     widthMode: localStorage.getItem(WIDTH_KEY) === 'narrow' ? 'narrow' : 'wide',
     forumClosed: false,
+    // 注册/登录开关：缺省开启，后端未下发时保持旧行为。
+    registrationEnabled: true,
+    loginEnabled: true,
     loaded: false,
     loading: false,
   }),
@@ -69,6 +72,9 @@ export const useSiteStore = defineStore('site', {
         if (site && typeof site.site_footer === 'string') this.siteFooter = site.site_footer
         if (site?.site_theme === 'classic' || site?.site_theme === 'default') this.siteTheme = site.site_theme
         this.forumClosed = site?.forum_closed === '1' || site?.forum_closed === true
+        const flagOn = (v) => v !== false && v !== '0' && v !== 'false'
+        this.registrationEnabled = flagOn(site?.registration_enabled)
+        this.loginEnabled = flagOn(site?.login_enabled)
         this.loaded = true
       } finally {
         this.loading = false

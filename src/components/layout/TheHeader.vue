@@ -53,7 +53,7 @@ async function doLogout() {
 
         <div class="user-area" v-if="!userStore.isLogin">
           <router-link :to="{ name: 'Login' }" class="link-login">登录</router-link>
-          <router-link :to="{ name: 'Register' }" class="link-register">注册</router-link>
+          <router-link v-if="siteStore.registrationEnabled" :to="{ name: 'Register' }" class="link-register">注册</router-link>
         </div>
         <div class="user-area logged" v-else>
           <router-link to="/user/center" class="me-link">
