@@ -132,6 +132,9 @@ const admin = {
   loginRecords: (params) => request.get('/admin/login-records', { params }),
   dashboardSettings: () => request.get('/admin/dashboard-settings'),
   updateDashboardSettings: (payload) => request.put('/admin/dashboard-settings', payload),
+  userCacheSettings: () => request.get('/admin/user-cache-settings'),
+  updateUserCacheSettings: (payload) => request.put('/admin/user-cache-settings', payload),
+  clearUserCache: () => request.post('/admin/user-cache-clear'),
   dashboardRefreshStatus: () => request.get('/admin/dashboard-refresh'),
   dashboardRefreshNow: () => request.post('/admin/dashboard-refresh'),
   siteSettings: () => request.get('/admin/site-settings'),
@@ -414,6 +417,12 @@ const view = {
     const list = [...new Set(uids.map(Number).filter((n) => n > 0))].slice(0, 50)
     if (!list.length) return {}
     return (await request.get(`/user/stats/${list.join(',')}`)) || {}
+  },
+  // 原子化用户卡片：按 uid 独立缓存，一次补全 username/头像/组/积分/等级/计数
+  userCards: async (uids = []) => {
+    const list = [...new Set(uids.map(Number).filter((n) => n > 0))].slice(0, 50)
+    if (!list.length) return {}
+    return (await request.get(`/user/cards/${list.join(',')}`)) || {}
   },
 }
 

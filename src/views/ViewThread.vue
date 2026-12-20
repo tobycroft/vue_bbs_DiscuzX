@@ -143,31 +143,33 @@ async function loadThreadMeta() {
   }
 }
 
-// 作者统计（主题数/帖子数/积分/等级）异步补齐：需要 COUNT 查询，
-// 单独接口按作者批量取，正文先渲染，不阻塞打开速度。
+// 作者卡片异步补齐：按 uid 批量取原子化用户数据（服务端按 uid 独立缓存，可配 TTL）。
+// 一次补全头像/组/积分/等级/主题数/帖子数，正文先渲染，不阻塞打开速度。
 async function loadAuthorStats() {
   const snapshot = data.value
   const posts = snapshot?.posts || []
   const uids = [...new Set(posts.map((p) => p.author?.uid).filter((n) => n > 0))]
   if (!uids.length) return
   try {
-    const stats = await api.view.userStats(uids)
+    const cards = await api.view.userCards(uids)
     // 期间切换了分页/主题就丢弃，避免把旧数据写进新楼层
     if (data.value !== snapshot) return
     for (const p of snapshot.posts) {
-      const s = stats?.[String(p.author.uid)]
-      if (!s) continue
-      p.author.threads = Number(s.threads || 0)
-      p.author.posts = Number(s.posts || 0)
-      if (s.credits !== undefined) p.author.credits = Number(s.credits || 0)
-      p.author.groupLevel = Number(s.group_level || 0)
-      p.author.levelName = s.level_name || ''
-      p.author.levelProgress = Math.max(0, Math.min(100, Number(s.level_progress || 0)))
-      p.author.levelNext = Number(s.level_next || 0)
-      if (s.group_name) p.author.group = s.group_name
+      const c = cards?.[String(p.author.uid)]
+      if (!c) continue
+      if (c.username) p.author.name = c.username
+      if (c.avatar_url) p.author.avatar = c.avatar_url
+      p.author.threads = Number(c.threads || 0)
+      p.author.posts = Number(c.posts || 0)
+      if (c.credits !== undefined) p.author.credits = Number(c.credits || 0)
+      p.author.groupLevel = Number(c.group_level || 0)
+      p.author.levelName = c.level_name || ''
+      p.author.levelProgress = Math.max(0, Math.min(100, Number(c.level_progress || 0)))
+      p.author.levelNext = Number(c.level_next || 0)
+      if (c.group_name) p.author.group = c.group_name
     }
   } catch {
-    /* 统计失败不影响正文 */
+    /* 卡片拉取失败不影响正文 */
   }
 }
 

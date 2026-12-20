@@ -96,6 +96,18 @@
           </form>
         </section>
 
+        <section v-show="activePanel === 'userCache'" class="card settings-card">
+          <div class="settings-head"><h3>用户信息缓存</h3><span class="settings-tip">帖子作者卡按 UID 独立缓存：命中走 Redis，未命中回源 MySQL。改资料/头像/积分后自动失效。</span></div>
+          <form class="settings-form" @submit.prevent="saveUserCacheSettings">
+            <label class="settings-row"><span class="row-label">缓存时长（秒）</span><input v-model.number="userCacheForm.user_cache_ttl" class="small-input" type="number" min="0" max="604800" /></label>
+            <div class="settings-actions">
+              <button class="primary-btn" type="submit" :disabled="userCacheSaving">{{ userCacheSaving ? '保存中…' : '保存缓存设置' }}</button>
+              <button class="small-btn" type="button" :disabled="userCacheSaving" @click="clearUserCache">清空全部用户缓存</button>
+            </div>
+            <p class="section-hint">设为 0 表示关闭缓存（每次回源 MySQL）；默认 300 秒。头像为实时签名地址，不受缓存时长影响。</p>
+          </form>
+        </section>
+
         <section v-show="activePanel === 'collector'" class="card settings-card">
           <div class="settings-head"><h3>采集器配置</h3><span class="settings-tip">控制采集器写入接口；可查看当前令牌，修改后请同步采集端。</span></div>
           <form class="settings-form" @submit.prevent="saveCollectorSettings">
@@ -249,7 +261,7 @@ import Modal from '@/components/common/Modal.vue'
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
 const menuGroups = [
-  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'collector', label: '采集器配置' }] },
+  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
 ]
@@ -280,6 +292,9 @@ const dashboardFields = [
 const defaultDashboardSettings = () => ({ dashboard_image_count: 12, dashboard_latest_threads_count: 12, dashboard_latest_replies_count: 12, dashboard_hot_topics_count: 12, dashboard_source_fids: [], dashboard_refresh_interval: 60 })
 const dashboardForm = reactive(defaultDashboardSettings())
 const settingsSaving = ref(false)
+// 用户信息缓存设置
+const userCacheForm = reactive({ user_cache_ttl: 300 })
+const userCacheSaving = ref(false)
 // 看板刷新状态：后台定时写入 Redis；这里展示上次刷新、距下次刷新倒计时，并支持手动立即刷新。
 const dashboardRefresh = reactive({ interval: 60, last_refresh_at: 0, last_refresh_ok: false, next_refresh_in: 0 })
 const refreshBusy = ref(false)
@@ -438,6 +453,29 @@ async function saveDashboardSettings() {
     toast('看板配置已保存', 'success')
   } catch (e) { handleError(e, '看板配置保存失败') } finally { settingsSaving.value = false }
 }
+async function loadUserCacheSettings() {
+  try {
+    const data = await api.admin.userCacheSettings()
+    userCacheForm.user_cache_ttl = Number(data?.user_cache_ttl ?? 300)
+  } catch { toast('用户信息缓存配置加载失败', 'error') }
+}
+async function saveUserCacheSettings() {
+  userCacheSaving.value = true
+  try {
+    const ttl = Number(userCacheForm.user_cache_ttl)
+    if (!Number.isInteger(ttl) || ttl < 0 || ttl > 604800) { toast('缓存时长需为 0 到 604800 秒', 'warning'); return }
+    const data = await api.admin.updateUserCacheSettings({ user_cache_ttl: ttl })
+    userCacheForm.user_cache_ttl = Number(data?.user_cache_ttl ?? ttl)
+    toast(ttl === 0 ? '已关闭用户信息缓存' : '用户信息缓存设置已保存', 'success')
+  } catch (e) { handleError(e, '用户信息缓存保存失败') } finally { userCacheSaving.value = false }
+}
+async function clearUserCache() {
+  userCacheSaving.value = true
+  try {
+    await api.admin.clearUserCache()
+    toast('用户缓存已清空，下次访问将回源 MySQL', 'success')
+  } catch (e) { handleError(e, '清空用户缓存失败') } finally { userCacheSaving.value = false }
+}
 async function loadCollectorSettings() {
   try {
     const data = await api.admin.collectorSettings()
@@ -563,7 +601,7 @@ async function checkAdmin() {
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
   await loadUsers()
   if (authError.value) return
-  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadCollectorSettings(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
+  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
   checking.value = false
 }
 function retry() { checkAdmin() }
