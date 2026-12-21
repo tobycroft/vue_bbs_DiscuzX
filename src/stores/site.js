@@ -7,6 +7,8 @@ const WIDTH_KEY = 'bbs_width_mode'
 export const useSiteStore = defineStore('site', {
   state: () => ({
     forumTree: [], // [{ id, name, forums: [...] }]
+    // 板块右侧「最新帖」：由独立接口异步填充（key 为 fid），失败时保持空对象不影响版块树
+    forumLatestPosts: {},
     stats: null, // { threads, posts, members, todayPosts, hotTopics, online, announcements }
     siteName: 'DiscuzX 社区',
     siteLogo: '',
@@ -46,6 +48,15 @@ export const useSiteStore = defineStore('site', {
         /* 未读状态是装饰性数据，失败不打扰用户 */
       }
     },
+    // 独立拉取板块最新帖：不阻塞版块树渲染，失败静默忽略，数据到达后由响应式自动填充预留位置。
+    async loadForumLatestPosts() {
+      try {
+        const posts = await api.view.latestPosts()
+        if (posts && typeof posts === 'object') this.forumLatestPosts = posts
+      } catch {
+        /* 最新帖是装饰性数据，接口异常时板块行预留位置保持空白即可 */
+      }
+    },
     // 仅刷新统计（首页统计行），避免整棵版块树重复请求。
     async refreshStats() {
       try {
@@ -59,6 +70,8 @@ export const useSiteStore = defineStore('site', {
       if (this.loaded && !force) return
       if (this.loading) return
       this.loading = true
+      // 与版块树并行发起但不等它，避免该接口异常或变慢拖住首页渲染。
+      this.loadForumLatestPosts()
       try {
         const [tree, stats, site] = await Promise.all([
           api.view.tree().catch(() => []),

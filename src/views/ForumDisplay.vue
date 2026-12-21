@@ -10,6 +10,8 @@ import Loading from '@/components/common/Loading.vue'
 
 const route = useRoute()
 const siteStore = useSiteStore()
+// 子版块右侧最新帖：由独立接口异步填充，未返回时保持预留位置空白。
+const latestPost = (fid) => siteStore.forumLatestPosts[fid] || null
 const userStore = useUserStore()
 const { toast } = useToast()
 
@@ -278,8 +280,8 @@ reload()
               <span>主题 {{ sub.threads }}</span>
               <span>帖子 {{ sub.posts }}</span>
             </div>
-            <div class="sub-forum-last" v-if="sub.lastPost" :title="sub.lastPost.title">
-              {{ sub.lastPost.title }}
+            <div class="sub-forum-last" v-if="latestPost(sub.id)" :title="latestPost(sub.id).title">
+              {{ latestPost(sub.id).title }}
             </div>
           </div>
         </RouterLink>

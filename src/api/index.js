@@ -24,6 +24,8 @@ const forum = {
   dashboardReplies: () => request.get('/forum/dashboard/replies'),
   dashboardHot: () => request.get('/forum/dashboard/hot'),
   dashboardImages: () => request.get('/forum/dashboard/images'),
+  // 板块右侧最新帖：独立接口，前端异步填充，异常不影响版块树
+  latestPosts: () => request.get('/forum/latest-posts'),
   detail: (fid) => request.get(`/forum/${fid}`),
   // 把当前用户在版块的已读游标推到最新（只有新主题会触发角标）
   markRead: (fid) => request.post(`/forum/${fid}/read`),
@@ -413,6 +415,21 @@ const view = {
       hot_topics: hot,
       latest_images: images,
     })
+  },
+  // 板块右侧最新帖归一：{ fid: { tid, title, author, time } }
+  latestPosts: async () => {
+    const raw = (await forum.latestPosts()) || {}
+    const out = {}
+    for (const [fid, item] of Object.entries(raw)) {
+      out[fid] = {
+        tid: toNum(item?.tid),
+        fid: toNum(item?.fid ?? fid),
+        title: toStr(item?.title),
+        author: toStr(item?.author),
+        time: toDateTimeString(item?.time).slice(0, 16),
+      }
+    }
+    return out
   },
   forumDetail: async (fid) => normalizeForum(await forum.detail(fid)),
   forumThreads: async (fid, options = {}) => {

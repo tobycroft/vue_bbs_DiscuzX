@@ -4,6 +4,8 @@ import { RouterLink } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
 
 const siteStore = useSiteStore()
+// 板块右侧最新帖由独立接口异步填充，未返回时保持预留位置空白。
+const latestPost = (fid) => siteStore.forumLatestPosts[fid] || null
 const forumSections = computed(() => siteStore.forumTree.map((section) => ({
   ...section,
   forums: (section.forums || [])
@@ -49,13 +51,13 @@ const forumSections = computed(() => siteStore.forumTree.map((section) => ({
                 class="sub-link"
               >{{ sub.name }}</RouterLink>
             </div>
-            <div class="forum-last" v-if="forum.lastPost">
-              <RouterLink :to="`/forum/${forum.id}`" class="last-title" :title="forum.lastPost.title">
-                {{ forum.lastPost.title }}
+            <div class="forum-last" v-if="latestPost(forum.id)">
+              <RouterLink :to="latestPost(forum.id).tid ? `/thread/${latestPost(forum.id).tid}` : `/forum/${forum.id}`" class="last-title" :title="latestPost(forum.id).title">
+                {{ latestPost(forum.id).title }}
               </RouterLink>
               <span class="last-meta">
-                <a href="#" class="last-author">{{ forum.lastPost.author }}</a>
-                <span class="last-time">{{ forum.lastPost.time }}</span>
+                <span class="last-author">{{ latestPost(forum.id).author }}</span>
+                <span class="last-time">{{ latestPost(forum.id).time }}</span>
               </span>
             </div>
           </div>
