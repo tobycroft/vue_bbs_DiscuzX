@@ -30,7 +30,7 @@ const forumSections = computed(() => siteStore.forumTree.map((section) => ({
             <RouterLink :to="`/forum/${forum.id}`" class="forum-icon-link">
               <img :src="forum.iconUrl" :width="forum.iconWidth" :alt="forum.name" class="forum-icon-img" />
             </RouterLink>
-            <span v-if="forum.hasNewThreads" class="new-thread-flag" title="有新主题">新</span>
+            <span v-if="forum.hasNewThreads" class="new-thread-flag" :title="forum.newThreadCount > 0 ? `有新主题 ${forum.newThreadCount} 个` : '有新主题'">{{ forum.newThreadCount > 0 ? forum.newThreadCount : '新' }}</span>
           </div>
           <div class="forum-body">
             <div class="forum-name-row">

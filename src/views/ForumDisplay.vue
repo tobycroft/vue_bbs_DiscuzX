@@ -270,7 +270,7 @@ reload()
         <RouterLink v-for="sub in forum.subForums" :key="sub.id" :to="`/forum/${sub.id}`" class="sub-forum-item">
           <div class="sub-forum-icon">
             📂
-            <span v-if="sub.hasNewThreads" class="sub-new-flag" title="有新主题">新</span>
+            <span v-if="sub.hasNewThreads" class="sub-new-flag" :title="sub.newThreadCount > 0 ? `有新主题 ${sub.newThreadCount} 个` : '有新主题'">{{ sub.newThreadCount > 0 ? sub.newThreadCount : '新' }}</span>
           </div>
           <div class="sub-forum-body">
             <div class="sub-forum-name">{{ sub.name }}</div>
