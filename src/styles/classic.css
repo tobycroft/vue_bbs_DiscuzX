@@ -362,7 +362,7 @@ html[data-theme='classic'] .forum-grid {
 
 html[data-theme='classic'] .forum-cell {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 132px;
+  grid-template-columns: 32px minmax(0, 1fr) 184px;
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
@@ -473,6 +473,8 @@ html[data-theme='classic'] .forum-counts {
   align-items: center;
   justify-content: flex-start;
   gap: 14px;
+  flex-shrink: 0;
+  white-space: nowrap;
   text-align: left;
   padding-left: 12px;
   border-left: 1px solid #e5e5e5;
@@ -482,17 +484,23 @@ html[data-theme='classic'] .count-item {
   flex-direction: row;
   align-items: baseline;
   gap: 3px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 html[data-theme='classic'] .count-num {
   font-size: 12px;
   font-weight: 400;
   color: #2b7acd;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 html[data-theme='classic'] .count-label {
   font-size: 11px;
   color: #999;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* ── 版块页 ─────────────────────────────────────────────── */

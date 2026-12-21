@@ -275,10 +275,13 @@ const forumSections = computed(() => siteStore.forumTree.map((section) => ({
   font-size: 16px;
   font-weight: 700;
   color: var(--color-primary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .count-label {
   font-size: 11px;
   color: var(--color-text-light);
+  white-space: nowrap;
 }
 </style>
