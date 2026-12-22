@@ -90,12 +90,36 @@
                 <span class="section-hint">仅控制「最新主题」「最新回复」；不勾选即全部板块。已选 {{ dashboardForm.dashboard_source_fids.length }} / {{ forumOptions.length }}</span>
                 <button class="small-btn" type="button" @click="selectAllSourceFids">全选</button>
                 <button class="small-btn" type="button" @click="dashboardForm.dashboard_source_fids = []">全不选</button>
+                <button class="small-btn" type="button" @click="toggleAllSourceForums">{{ allSourceForumsOpen ? '收起子版块' : '展开子版块' }}</button>
               </div>
               <div class="source-list">
-                <label v-for="f in forumOptions" :key="f.id" class="inline-check source-item">
-                  <input v-model="dashboardForm.dashboard_source_fids" type="checkbox" :value="f.id" />
-                  <span>{{ f.name }}</span>
-                </label>
+                <div v-for="group in sourceGroups" :key="group.id" class="source-group">
+                  <div class="source-group-head">
+                    <button type="button" class="source-toggle" @click="sourceGroupOpen[group.id] = !isSourceGroupOpen(group.id)">{{ isSourceGroupOpen(group.id) ? '▾' : '▸' }}</button>
+                    <strong class="source-group-name">{{ group.name }}</strong>
+                    <span class="section-hint">{{ group.selected }} / {{ group.fids.length }}</span>
+                    <button class="small-btn" type="button" @click="setSourceFids(group.fids, true)">全选本组</button>
+                    <button class="small-btn" type="button" @click="setSourceFids(group.fids, false)">清空本组</button>
+                  </div>
+                  <div v-show="isSourceGroupOpen(group.id)" class="source-group-body">
+                    <div v-for="forum in group.forums" :key="forum.id" class="source-forum">
+                      <div class="source-forum-head">
+                        <label class="inline-check source-forum-check">
+                          <input type="checkbox" :checked="forum.selected === forum.fids.length" :ref="(el) => { if (el) el.indeterminate = forum.selected > 0 && forum.selected < forum.fids.length }" @change="setSourceFids(forum.fids, $event.target.checked)" />
+                          <span class="source-forum-name">{{ forum.name }}</span>
+                        </label>
+                        <span v-if="forum.subForums.length" class="section-hint">{{ forum.selected }} / {{ forum.fids.length }}</span>
+                        <button v-if="forum.subForums.length" type="button" class="source-toggle" :title="sourceForumOpen[forum.id] ? '收起子版块' : '展开子版块'" @click="sourceForumOpen[forum.id] = !sourceForumOpen[forum.id]">{{ sourceForumOpen[forum.id] ? '▾' : '▸' }}</button>
+                      </div>
+                      <div v-if="forum.subForums.length && sourceForumOpen[forum.id]" class="source-subs">
+                        <label v-for="sub in forum.subForums" :key="sub.id" class="inline-check source-item">
+                          <input v-model="dashboardForm.dashboard_source_fids" type="checkbox" :value="sub.id" />
+                          <span>{{ sub.name }}</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="refresh-row">
@@ -347,6 +371,31 @@ const forumGroups = ref([])
 const loginRecords = ref([])
 
 const forumOptions = computed(() => siteStore.forumTree.flatMap((group) => group.forums.flatMap((forum) => [forum, ...(forum.subForums || [])])))
+// 来源板块按「分组 → 主板块 → 子版块」分层展示，避免 200 多个板块散列难以分辨归属。
+const selectedSourceSet = computed(() => new Set((dashboardForm.dashboard_source_fids || []).map(Number)))
+const sourceGroups = computed(() => siteStore.forumTree.map((group) => {
+  const countSelected = (fids) => fids.reduce((n, id) => n + (selectedSourceSet.value.has(id) ? 1 : 0), 0)
+  const forums = (group.forums || []).map((forum) => {
+    const subs = forum.subForums || []
+    const fids = [forum.id, ...subs.map((s) => s.id)]
+    return { ...forum, subForums: subs, fids, selected: countSelected(fids) }
+  })
+  const fids = forums.flatMap((f) => f.fids)
+  return { id: group.id, name: group.name, forums, fids, selected: countSelected(fids) }
+}))
+const sourceGroupOpen = reactive({})
+const sourceForumOpen = reactive({})
+function isSourceGroupOpen(id) { return sourceGroupOpen[id] !== false }
+const allSourceForumsOpen = computed(() => sourceGroups.value.some((g) => g.forums.some((f) => f.subForums.length && sourceForumOpen[f.id])))
+function toggleAllSourceForums() {
+  const open = !allSourceForumsOpen.value
+  for (const g of sourceGroups.value) for (const f of g.forums) if (f.subForums.length) sourceForumOpen[f.id] = open
+}
+function setSourceFids(fids, checked) {
+  const set = new Set(selectedSourceSet.value)
+  for (const id of fids) { if (checked) set.add(id); else set.delete(id) }
+  dashboardForm.dashboard_source_fids = [...set]
+}
 
 function levelOf(user) { return Number(user.level) || 1 }
 function ensureCreditForm(uid) { if (!creditForms[uid]) creditForms[uid] = { delta: 0, remark: '' }; return creditForms[uid] }
@@ -701,7 +750,17 @@ onMounted(() => {
 .source-picker { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--color-border-light); }
 .source-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .refresh-row { width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--color-border-light); }
-.source-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 12px; max-height: 260px; overflow: auto; padding: 8px 10px; border: 1px solid var(--color-border-light); border-radius: 4px; background: #fbfcfe; }
+.source-list { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow: auto; padding: 8px 10px; border: 1px solid var(--color-border-light); border-radius: 4px; background: #fbfcfe; }
+.source-group { border: 1px solid var(--color-border-light); border-radius: 4px; background: #fff; overflow: hidden; }
+.source-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; background: var(--color-primary-light); border-bottom: 1px solid var(--color-border-light); }
+.source-group-name { font-size: 13px; color: var(--color-text); }
+.source-group-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
+.source-forum { padding-left: 8px; border-left: 2px solid var(--color-border-light); }
+.source-forum-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.source-forum-check { min-width: 0; }
+.source-forum-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 12px; padding: 6px 0 2px 20px; }
+.source-toggle { border: none; background: none; color: var(--color-primary); cursor: pointer; font-size: 12px; padding: 0 2px; }
 .source-item { min-width: 0; }
 .source-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-form { display: flex; flex-direction: column; gap: 12px; }
