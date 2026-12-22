@@ -5,12 +5,28 @@ import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import api from '@/api'
 import Avatar from '@/components/common/Avatar.vue'
+import { useToast } from '@/components/common/useToast'
 
+const { toast } = useToast()
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const siteStore = useSiteStore()
 const keyword = ref('')
+const markAllReadBusy = ref(false)
+
+async function doMarkAllRead() {
+  if (markAllReadBusy.value) return
+  markAllReadBusy.value = true
+  try {
+    await siteStore.markAllForumsRead()
+    toast('已清除所有新帖提示', 'success')
+  } catch {
+    toast('清除失败，请稍后重试', 'error')
+  } finally {
+    markAllReadBusy.value = false
+  }
+}
 
 function doSearch() {
   const kw = keyword.value.trim()
@@ -66,6 +82,7 @@ async function doLogout() {
             🔔
             <span v-if="userStore.unreadNotify > 0" class="msg-badge">{{ userStore.unreadNotify > 99 ? '99+' : userStore.unreadNotify }}</span>
           </router-link>
+          <button class="logout-btn" type="button" :disabled="markAllReadBusy" title="清除所有板块的新帖提示" @click="doMarkAllRead">{{ markAllReadBusy ? '处理中…' : '清除提示' }}</button>
           <button class="logout-btn" @click="doLogout">退出</button>
         </div>
       </div>

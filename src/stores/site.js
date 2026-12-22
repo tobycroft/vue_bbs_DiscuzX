@@ -48,6 +48,11 @@ export const useSiteStore = defineStore('site', {
         /* 未读状态是装饰性数据，失败不打扰用户 */
       }
     },
+    // 一键清除所有板块的新帖提示：把本人已读游标全部推到最新并刷新版块树角标。
+    async markAllForumsRead() {
+      await api.forum.markAllRead()
+      this.forumTree = await api.view.tree()
+    },
     // 独立拉取板块最新帖：不阻塞版块树渲染，失败静默忽略，数据到达后由响应式自动填充预留位置。
     async loadForumLatestPosts() {
       try {

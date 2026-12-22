@@ -29,6 +29,8 @@ const forum = {
   detail: (fid) => request.get(`/forum/${fid}`),
   // 把当前用户在版块的已读游标推到最新（只有新主题会触发角标）
   markRead: (fid) => request.post(`/forum/${fid}/read`),
+  // 一键清除所有板块的新帖提示
+  markAllRead: () => request.post('/forum/read-all'),
   // 游标分页：before_<order> / before_tid 为上一页最后一个值（首页留空）
   threads: (fid, { order = 'lastpost', cursor = '', beforeTid = 0, typeid = 0, digest = 0, limit = 20 } = {}) => {
     const params = { order, before_tid: beforeTid, typeid, digest, limit }
