@@ -750,12 +750,12 @@ onMounted(() => {
 .source-picker { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--color-border-light); }
 .source-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .refresh-row { width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--color-border-light); }
-.source-list { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow: auto; padding: 8px 10px; border: 1px solid var(--color-border-light); border-radius: 4px; background: #fbfcfe; }
-.source-group { border: 1px solid var(--color-border-light); border-radius: 4px; background: #fff; overflow: hidden; }
-.source-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; background: var(--color-primary-light); border-bottom: 1px solid var(--color-border-light); }
+.source-list { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border-light); border-radius: 4px; background: #fbfcfe; }
+.source-group { flex-shrink: 0; border: 1px solid var(--color-border-light); border-radius: 4px; background: #fff; }
+.source-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 10px; background: var(--color-primary-light); border-bottom: 1px solid var(--color-border-light); border-radius: 3px 3px 0 0; }
 .source-group-name { font-size: 13px; color: var(--color-text); }
 .source-group-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
-.source-forum { padding-left: 8px; border-left: 2px solid var(--color-border-light); }
+.source-forum { flex-shrink: 0; padding-left: 8px; border-left: 2px solid var(--color-border-light); }
 .source-forum-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .source-forum-check { min-width: 0; }
 .source-forum-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
