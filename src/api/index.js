@@ -55,6 +55,8 @@ const thread = {
   // 版主操作
   stick: (tid, level) => request.put(`/thread/${tid}/displayorder`, { level }),
   digest: (tid, level) => request.put(`/thread/${tid}/digest`, { level }),
+  // 版主指定帖子图标；icon 为空字符串表示恢复自动（已读/未读或类型图标）
+  setIcon: (tid, icon) => request.put(`/thread/${tid}/icon`, { icon }),
   move: (tid, fid) => request.put(`/thread/${tid}/move`, { fid }),
   moveForum: (fid, targetFid) => request.put(`/thread/forums/${fid}/move-threads`, { fid: targetFid }),
 }
@@ -225,6 +227,7 @@ function normalizeForum(raw = {}) {
     userLevel: toNum(raw.user_level, 1),
     canAccess: raw.can_access !== false,
     canPost: raw.can_post !== false,
+    canModerate: !!raw.can_moderate,
     newThreadCount: Math.max(0, toNum(raw.new_thread_count)),
     hasNewThreads: !!raw.has_new_threads || toNum(raw.new_thread_count) > 0,
     iconUrl: iconUrl(name),
@@ -305,6 +308,10 @@ const normalizeThreadRow = (raw = {}) => ({
   pinned: toNum(raw.displayorder) > 0,
   essence: toNum(raw.digest) > 0,
   hot: toNum(raw.views) >= 10000 || toNum(raw.likes) >= 50,
+  // 帖子左侧图标：版主手工指定 > 投票等特殊类型 > 默认已读/未读
+  icon: toStr(raw.icon),
+  isPoll: toNum(raw.is_poll) === 1 || raw.is_poll === true,
+  isNew: !!raw.is_new,
 })
 
 const normalizeThreadDetail = (data = {}) => {

@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import '@fortawesome/fontawesome-free/css/all.min.css'
 import './style.css'
 import './styles/global.css'
 import './styles/classic.css'

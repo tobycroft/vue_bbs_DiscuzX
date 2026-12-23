@@ -6,7 +6,9 @@ import { useSiteStore } from '@/stores/site'
 import { useUserStore } from '@/stores/user'
 import { useToast } from '@/components/common/useToast'
 import { relativeTime } from '@/utils/format'
+import { THREAD_ICON_OPTIONS } from '@/utils/threadIcons'
 import Loading from '@/components/common/Loading.vue'
+import ThreadIcon from '@/components/forum/ThreadIcon.vue'
 
 const route = useRoute()
 const siteStore = useSiteStore()
@@ -15,8 +17,8 @@ const latestPost = (fid) => siteStore.forumLatestPosts[fid] || null
 const userStore = useUserStore()
 const { toast } = useToast()
 
-// 未读判定：记录上次浏览时间（本地时区，格式与后端 dateline 一致），
-// 主题最后回复/发帖时间晚于该时间即视为“新帖”。
+// 未读判定：登录用户由后端按版块已读时间计算（is_new），进入版块后自动全部已读；
+// 游客无服务端记录，沿用本地上次访问时间兜底。
 const LAST_VISIT_KEY = 'bbs_last_visit'
 const pad2 = (n) => String(n).padStart(2, '0')
 const nowStamp = () => {
@@ -32,8 +34,37 @@ const lastVisit = (() => {
     return ''
   }
 })()
-const isNew = (row) =>
+const clientIsNew = (row) =>
   !!lastVisit && (String(row.lastReply || '') > lastVisit || String(row.time || '') > lastVisit)
+const isNew = (row) => (userStore.isLogin ? !!row.isNew : clientIsNew(row))
+
+// 版主指定帖子图标
+const iconOptions = THREAD_ICON_OPTIONS
+const iconPickerTarget = ref(null)
+const iconSaving = ref(false)
+function openIconPicker(t) {
+  if (!forum.value?.canModerate) return
+  iconPickerTarget.value = t
+}
+function closeIconPicker() {
+  if (iconSaving.value) return
+  iconPickerTarget.value = null
+}
+async function chooseIcon(opt) {
+  const t = iconPickerTarget.value
+  if (!t || iconSaving.value) return
+  iconSaving.value = true
+  try {
+    const data = await api.thread.setIcon(t.tid, opt.key)
+    t.icon = data?.icon ?? opt.key
+    iconPickerTarget.value = null
+    toast(opt.key ? '帖子图标已更新' : '已恢复自动图标', 'success')
+  } catch (e) {
+    toast(e.message || '图标保存失败', 'error')
+  } finally {
+    iconSaving.value = false
+  }
+}
 
 const fid = computed(() => Number(route.params.fid))
 const forum = ref(null)
@@ -108,8 +139,6 @@ async function loadForum() {
   forum.value = null
   try {
     forum.value = await api.view.forumDetail(fid.value)
-    // 进入版块即视为已读，首页版块 icon 的「新」角标随之消失。
-    siteStore.markForumRead(fid.value)
   } catch (e) {
     forum.value = null
     // 后端仅在版块确实不存在时返回 404；其余视为加载失败，避免误报“被移除”。
@@ -166,11 +195,23 @@ async function loadPage(p) {
   }
 }
 
-function reload() {
+async function reload() {
   cursors.value = [{ cursor: '', tid: 0 }]
   pageCache.value = {}
   page.value = 1
-  loadPage(1)
+  await loadPage(1)
+}
+
+// 进入版块：等首屏列表拿到「未读新帖」状态后再标记已读，
+// 这样本次进入仍能看到哪些是未读帖，首页与该版块的新帖角标随之清除。
+let markedReadFid = 0
+async function markForumReadOnce(targetFid) {
+  const target = Number(targetFid) || 0
+  if (!userStore.isLogin || !target || markedReadFid === target) return
+  if (Number(route.params.fid) !== target) return
+  if (!forum.value || forumMissing.value || forumLevelDenied.value || forumError.value) return
+  markedReadFid = target
+  await siteStore.markForumRead(target)
 }
 
 function goPage(p) {
@@ -184,8 +225,9 @@ watch(() => route.params.fid, () => {
   threadFilter.value = 'all'
   showPinned.value = true
   collected.value = false
-  loadForum()
-  reload()
+  markedReadFid = 0
+  const targetFid = fid.value
+  Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(targetFid))
 })
 watch([activeType, threadFilter, sortBy], reload)
 watch(() => siteStore.loaded, () => {
@@ -193,8 +235,7 @@ watch(() => siteStore.loaded, () => {
 })
 
 siteStore.load()
-loadForum()
-reload()
+Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 </script>
 
 <template>
@@ -322,11 +363,12 @@ reload()
           <input type="checkbox" v-model="showPinned" @change="page = 1" />
           显示置顶
         </label>
+        <span v-if="forum.canModerate" class="mod-icon-tip">版主：点击帖子左侧图标可指定图标</span>
       </div>
 
       <div class="thread-table">
         <div class="thread-row thread-row-head">
-          <div class="col col-status">状态</div>
+          <div class="col col-icon">图标</div>
           <div class="col col-title">标题</div>
           <div class="col col-author">作者</div>
           <div class="col col-count">回复/查看</div>
@@ -334,18 +376,29 @@ reload()
         </div>
 
         <div v-for="t in pagedThreads" :key="t.tid" class="thread-row">
-          <div class="col col-status">
+          <div class="col col-icon">
+            <button
+              v-if="forum.canModerate"
+              type="button"
+              class="icon-btn moderatable"
+              title="点击设置帖子图标"
+              @click.stop="openIconPicker(t)"
+            >
+              <ThreadIcon :icon="t.icon" :is-poll="t.isPoll" :is-new="isNew(t)" />
+            </button>
+            <span v-else class="icon-btn">
+              <ThreadIcon :icon="t.icon" :is-poll="t.isPoll" :is-new="isNew(t)" />
+            </span>
+          </div>
+          <div class="col col-title">
             <span v-if="t.pinned" class="tag tag-pin">置顶</span>
             <span v-if="t.essence" class="tag tag-essence">精华</span>
             <span v-if="t.hot" class="tag tag-hot">热</span>
-            <span v-if="!t.pinned && !t.essence && !t.hot" class="tag tag-normal">普通</span>
-          </div>
-          <div class="col col-title">
-            <span v-if="isNew(t)" class="tag tag-new" title="上次访问后有新回复">新</span>
             <span v-if="t.typeName" class="thread-type">{{ t.typeName }}</span>
             <RouterLink :to="`/thread/${t.tid}`" class="thread-title" :class="{ hot: t.hot }" :title="t.title">
               {{ t.title }}
             </RouterLink>
+            <span v-if="isNew(t)" class="tag-new" title="有新主题或新回复">New</span>
           </div>
           <div class="col col-author">
             <a href="#" class="author-name" :class="{ mod: t.authorRole === 'moderator' }">{{ t.author }}</a>
@@ -378,6 +431,35 @@ reload()
       </div>
     </div>
   </div>
+
+  <Teleport to="body">
+    <div v-if="iconPickerTarget" class="icon-picker-mask" @click="closeIconPicker">
+      <div class="icon-picker" @click.stop>
+        <div class="icon-picker-head">
+          <strong>设置帖子图标</strong>
+          <span class="icon-picker-sub">{{ iconPickerTarget.title }}</span>
+        </div>
+        <div class="icon-picker-grid">
+          <button
+            v-for="opt in iconOptions"
+            :key="opt.key"
+            type="button"
+            class="icon-option"
+            :class="{ active: (iconPickerTarget.icon || '') === opt.key }"
+            :disabled="iconSaving"
+            @click="chooseIcon(opt)"
+          >
+            <ThreadIcon :icon="opt.key" :is-poll="opt.key === 'poll'" :is-new="isNew(iconPickerTarget)" />
+            <span>{{ opt.label }}</span>
+          </button>
+        </div>
+        <div class="icon-picker-foot">
+          <span class="icon-picker-tip">未指定时默认按已读/未读显示；投票等特殊主题自动使用类型图标。</span>
+          <button type="button" class="icon-cancel" @click="closeIconPicker">取消</button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 
 </template>
 
@@ -727,6 +809,12 @@ reload()
   cursor: pointer;
 }
 
+.mod-icon-tip {
+  font-size: 12px;
+  color: var(--color-text-light);
+  margin-left: 10px;
+}
+
 .thread-table {
   background: #fff;
 }
@@ -758,10 +846,32 @@ reload()
   padding: 12px 10px;
 }
 
-.col-status {
-  width: 90px;
-  text-align: center;
+.col-icon {
+  width: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+}
+
+.icon-btn {
+  border: none;
+  background: none;
+  padding: 4px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  color: inherit;
+}
+
+.icon-btn.moderatable {
+  cursor: pointer;
+}
+
+.icon-btn.moderatable:hover {
+  background: var(--color-primary-light);
 }
 
 .col-title {
@@ -822,12 +932,12 @@ reload()
   color: var(--color-text-light);
 }
 
-/* 未读新帖标记：最后回复晚于上次访问时间 */
+/* 未读新帖标记：有新主题或新回复（进入版块后自动清除） */
 .tag-new {
-  background: #e8f8ee;
-  color: #17a54a;
-  border: 1px solid #b7e6c8;
-  font-weight: 600;
+  color: #f5222d;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 .thread-type {
@@ -979,5 +1089,97 @@ button.back-home {
   border: none;
   cursor: pointer;
   font-size: 14px;
+}
+
+.icon-picker-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 16px;
+}
+
+.icon-picker {
+  background: #fff;
+  border-radius: 8px;
+  width: min(540px, 100%);
+  padding: 16px 18px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+}
+
+.icon-picker-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.icon-picker-sub {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.icon-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.icon-option:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.icon-option.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.icon-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.icon-picker-tip {
+  font-size: 12px;
+  color: var(--color-text-light);
+  line-height: 1.5;
+}
+
+.icon-cancel {
+  border: 1px solid var(--color-border);
+  background: #fff;
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
 }
 </style>
