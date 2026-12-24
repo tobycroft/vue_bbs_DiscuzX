@@ -449,7 +449,7 @@ function close() {
   min-height: 0;
   overflow-y: auto;
   padding: 12px;
-  background: var(--color-bg-page, #f7f8fa);
+  background: var(--color-bg-page, var(--color-surface-input));
 }
 .chat-tip,
 .chat-more {

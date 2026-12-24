@@ -13,6 +13,20 @@
   --color-bg: #f5f6f8;
   --color-bg-white: #fff;
   --color-sidebar: #fafbfc;
+  --color-bg-page: #f7f8fa;
+  --color-bg-light: #fafafa;
+  --color-surface-subtle: #fafafa;
+  --color-surface-muted: #f5f5f5;
+  --color-surface-hover: #fafcff;
+  --color-surface-input: #f7f8fa;
+  --color-primary-soft: #eef4fa;
+  --color-surface-warning: #fff7e6;
+  --color-surface-danger: #fff1f0;
+  --color-surface-success: #f6ffed;
+  --color-code-bg: #f4f6fa;
+  --color-code-text: #c7254e;
+  --color-warning-text: #d48806;
+  --color-border-primary-soft: #cfe0f0;
   --header-height: 56px;
   --container-width: 100%;
 }

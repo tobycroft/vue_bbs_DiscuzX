@@ -66,6 +66,14 @@
                 {{ savingTheme ? '切换中…' : '切换风格' }}
               </button>
             </div>
+            <div class="pf-row">
+              <label>色彩模式</label>
+              <select class="pf-select" :value="siteStore.colorMode" @change="onColorModeChange">
+                <option value="auto">自动（跟随系统）</option>
+                <option value="light">明亮模式</option>
+                <option value="dark">暗黑模式</option>
+              </select>
+            </div>
             <button class="btn btn-primary" :disabled="saving" @click="saveProfile">
               {{ saving ? '保存中…' : '保存' }}
             </button>
@@ -257,6 +265,7 @@
 import { ref, computed, onMounted } from 'vue'
 import api from '@/api'
 import { useUserStore } from '@/stores/user'
+import { useSiteStore } from '@/stores/site'
 import { relativeTime, abbrNumber } from '@/utils/format'
 import { useToast } from '@/components/common/useToast'
 import Avatar from '@/components/common/Avatar.vue'
@@ -267,7 +276,12 @@ import TopicTypeTag from '@/components/common/TopicTypeTag.vue'
 import ChatWindow from '@/components/chat/ChatWindow.vue'
 
 const userStore = useUserStore()
+const siteStore = useSiteStore()
 const { toast } = useToast()
+
+function onColorModeChange(e) {
+  siteStore.setColorMode(e.target.value)
+}
 
 const tabs = [
   { key: 'profile', label: '编辑资料' },
@@ -696,7 +710,7 @@ async function rejectApply(a) {
   border-radius: 4px;
   padding: 0 10px;
   outline: none;
-  background: #fff;
+  background: var(--color-bg-white);
   font-size: 14px;
   color: var(--color-text);
 }
@@ -820,7 +834,7 @@ async function rejectApply(a) {
   justify-content: center;
   gap: 6px;
   border: 1px solid var(--color-border);
-  background: #fff;
+  background: var(--color-bg-white);
   color: var(--color-text);
   border-radius: 4px;
   padding: 8px 18px;

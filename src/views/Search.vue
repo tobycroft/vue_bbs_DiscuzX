@@ -129,8 +129,8 @@ watch(
 }
 .search-error {
   padding: 16px;
-  background: #fff1f0;
-  border: 1px solid #ffa39e;
+  background: var(--color-surface-danger);
+  border: 1px solid var(--color-danger);
   border-radius: 4px;
   color: var(--color-danger);
   font-size: 13px;
@@ -183,7 +183,7 @@ watch(
 }
 .load-more-btn {
   border: 1px solid var(--color-border);
-  background: #fff;
+  background: var(--color-bg-white);
   border-radius: 4px;
   padding: 6px 18px;
   font-size: 13px;

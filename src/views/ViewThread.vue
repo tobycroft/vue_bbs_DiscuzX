@@ -587,7 +587,7 @@ load()
 }
 
 .breadcrumb {
-  background: #fff;
+  background: var(--color-bg-white);
   border: 1px solid var(--color-border);
   border-radius: 4px;
   padding: 8px 14px;
@@ -683,11 +683,11 @@ load()
   gap: 8px;
   margin: 10px 0;
   padding: 10px 14px;
-  border: 1px solid var(--color-warning, #e6a23c);
-  background: #fff8e6;
+  border: 1px solid var(--color-warning, var(--color-warning));
+  background: var(--color-surface-warning);
   font-size: 13px;
   line-height: 1.6;
-  color: #8a6100;
+  color: var(--color-warning-text);
 }
 
 .only-author-banner .oa-icon {
@@ -712,7 +712,7 @@ load()
   padding: 18px 16px;
   border: 1px dashed var(--color-border);
   border-radius: 4px;
-  background: #fafafa;
+  background: var(--color-surface-subtle);
   color: var(--color-text-secondary);
   font-size: 13px;
   text-align: center;
@@ -787,7 +787,7 @@ load()
 .post-left {
   width: 180px;
   flex-shrink: 0;
-  background: #fafbfc;
+  background: var(--color-surface-subtle);
   padding: 16px 12px;
   text-align: center;
   border-right: 1px solid var(--color-border-light);
@@ -805,9 +805,9 @@ load()
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  border: 2px solid #fff;
+  border: 2px solid var(--color-bg-white);
   box-shadow: 0 0 0 1px var(--color-border-light);
-  background: #fff;
+  background: var(--color-bg-white);
 }
 
 .online-dot {
@@ -817,7 +817,7 @@ load()
   width: 12px;
   height: 12px;
   background: var(--color-success);
-  border: 2px solid #fff;
+  border: 2px solid var(--color-bg-white);
   border-radius: 50%;
 }
 
@@ -855,7 +855,7 @@ load()
 .level-bar {
   width: 120px;
   height: 6px;
-  background: #eee;
+  background: var(--color-surface-muted);
   border-radius: 3px;
   margin: 0 auto 4px;
   overflow: hidden;
@@ -863,7 +863,7 @@ load()
 
 .level-bar-inner {
   height: 100%;
-  background: linear-gradient(90deg, #faad14, #ffc53d);
+  background: linear-gradient(90deg, var(--color-warning), #ffc53d);
 }
 
 .level-tip {
@@ -968,11 +968,11 @@ load()
 }
 
 .post-content :deep(code) {
-  background: #f4f6fa;
+  background: var(--color-code-bg);
   padding: 1px 5px;
   border-radius: 3px;
   font-size: 13px;
-  color: #c7254e;
+  color: var(--color-code-text);
 }
 
 .post-content :deep(.post-img-wrap) {
@@ -985,7 +985,7 @@ load()
 .post-content :deep(.post-img-wrap[data-state='loading']),
 .post-content :deep(.post-img-wrap[data-state='error']) {
   min-height: 120px;
-  background: #f2f3f5;
+  background: var(--color-surface-muted);
 }
 .post-content :deep(.post-img-wrap::before) {
   content: '图片加载中…';
@@ -996,7 +996,7 @@ load()
   justify-content: center;
   font-size: 12px;
   color: var(--color-text-light);
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ecf1 37%, #f2f3f5 63%);
+  background: linear-gradient(90deg, var(--color-surface-muted) 25%, var(--color-surface-muted) 37%, var(--color-surface-muted) 63%);
   background-size: 400% 100%;
   animation: post-img-shimmer 1.4s ease infinite;
 }
@@ -1005,7 +1005,7 @@ load()
 }
 .post-content :deep(.post-img-wrap[data-state='error']::before) {
   content: '图片加载失败';
-  background: #fafafa;
+  background: var(--color-surface-subtle);
   animation: none;
 }
 .post-content :deep(.post-img-wrap img) {
@@ -1028,7 +1028,7 @@ load()
 
 .comments-box {
   margin-top: 14px;
-  background: #fafbfc;
+  background: var(--color-surface-subtle);
   border: 1px solid var(--color-border-light);
   border-radius: 4px;
   padding: 10px 12px;
@@ -1138,7 +1138,7 @@ load()
   border-radius: 3px;
   font-size: 12px;
   color: var(--color-text);
-  background: #fff;
+  background: var(--color-bg-white);
 }
 
 .page-btn:hover,
@@ -1205,7 +1205,7 @@ load()
 
 .btn-plain {
   border: 1px solid var(--color-border);
-  background: #fff;
+  background: var(--color-bg-white);
   color: var(--color-text-secondary);
   padding: 7px 18px;
   border-radius: 4px;

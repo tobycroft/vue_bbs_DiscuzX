@@ -1,0 +1,115 @@
+/*
+ * 暗黑模式：由 <html data-color-mode="dark"> 触发。
+ * 色彩模式本身有 auto / light / dark 三种，auto 根据系统 prefers-color-scheme 解析成 light 或 dark；本文件只负责 dark 的样式。
+ * 覆盖默认主题与经典主题的 CSS 变量，并对少量硬编码场景做补充适配。
+ */
+
+html[data-color-mode='dark'] {
+  color-scheme: dark;
+  background-color: #12151a;
+  --color-primary: #4c8dff;
+  --color-primary-dark: #3a72d6;
+  --color-primary-light: #1a2a40;
+  --color-success: #52c41a;
+  --color-warning: #faad14;
+  --color-danger: #ff6b6b;
+  --color-text: #e5e7eb;
+  --color-text-secondary: #a0a8b6;
+  --color-text-light: #76808f;
+  --color-border: #343b46;
+  --color-border-light: #2a303a;
+  --color-bg: #12151a;
+  --color-bg-white: #1b1f26;
+  --color-sidebar: #171b21;
+  --color-bg-page: #171b21;
+  --color-bg-light: #20252d;
+  --color-surface-subtle: #20252d;
+  --color-surface-muted: #262c35;
+  --color-surface-hover: #232a35;
+  --color-surface-input: #151920;
+  --color-primary-soft: #1a2a40;
+  --color-surface-warning: #332915;
+  --color-surface-danger: #361c1c;
+  --color-surface-success: #1b2f17;
+  --color-code-bg: #262c35;
+  --color-code-text: #ff8fa3;
+  --color-warning-text: #ffb84d;
+  --color-border-primary-soft: #2f4a6b;
+}
+
+html[data-color-mode='dark'] body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+html[data-color-mode='dark'] a:hover {
+  color: #7aa9ff;
+}
+
+/* 经典皮肤在暗色下的变量覆盖（classic.css 已复用这些变量） */
+html[data-theme='classic'][data-color-mode='dark'] {
+  --color-primary: #4b8fe0;
+  --color-primary-dark: #3d7bc4;
+  --color-primary-light: #1a2a40;
+  --color-success: #4caf50;
+  --color-warning: #f0a020;
+  --color-danger: #e06b66;
+  --color-text: #e3e6eb;
+  --color-text-secondary: #a5adb8;
+  --color-text-light: #7d8694;
+  --color-border: #3b424d;
+  --color-border-light: #2c323b;
+  --color-bg: #15181d;
+  --color-bg-white: #1d2128;
+  --color-sidebar: #1a1e25;
+  --color-bg-page: #1a1e25;
+  --color-bg-light: #20252d;
+  --color-surface-subtle: #20252d;
+  --color-surface-muted: #262c35;
+  --color-surface-hover: #232a35;
+  --color-surface-input: #151920;
+  --color-primary-soft: #1a2a40;
+  --color-surface-warning: #332915;
+  --color-surface-danger: #361c1c;
+  --color-surface-success: #1b2f17;
+  --color-code-bg: #262c35;
+  --color-code-text: #ff8fa3;
+  --color-warning-text: #ffb84d;
+  --color-border-primary-soft: #2f4a6b;
+}
+
+html[data-theme='classic'][data-color-mode='dark'] body {
+  background: #15181d;
+  color: #e3e6eb;
+}
+
+/* 表单控件在暗色下保持可读 */
+html[data-color-mode='dark'] input::placeholder,
+html[data-color-mode='dark'] textarea::placeholder {
+  color: var(--color-text-light);
+}
+
+html[data-color-mode='dark'] select option {
+  background: var(--color-bg-white);
+  color: var(--color-text);
+}
+
+/* 骨架屏微光弱化，避免白块刺眼 */
+html[data-color-mode='dark'] .sk::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+}
+
+/* 选中态浅蓝底在暗色下加强一点可见度 */
+html[data-color-mode='dark'] .head-act-active {
+  background: rgba(76, 141, 255, 0.18);
+}
+
+/* 提示条 / 状态标签在暗色下的文字对比 */
+html[data-color-mode='dark'] .forum-closed-banner,
+html[data-color-mode='dark'] .block-header {
+  color: #fff;
+}
+
+html[data-color-mode='dark'] ::selection {
+  background: rgba(76, 141, 255, 0.35);
+}

@@ -92,7 +92,7 @@ const forumSections = computed(() => siteStore.forumTree.map((section) => ({
 .forum-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  background: #fff;
+  background: var(--color-bg-white);
 }
 
 .forum-cell {
@@ -106,17 +106,17 @@ const forumSections = computed(() => siteStore.forumTree.map((section) => ({
 }
 
 .forum-cell:hover {
-  background: #fafcff;
+  background: var(--color-surface-hover);
 }
 
 /* 有新主题：整格轻微高亮 + icon 右上角红点 */
 .forum-cell-new {
-  background: #fff8f8;
+  background: var(--color-surface-danger);
   box-shadow: inset 3px 0 0 #f5222d;
 }
 
 .forum-cell-new:hover {
-  background: #fff2f2;
+  background: var(--color-surface-danger);
 }
 
 .forum-icon-wrap {
@@ -132,7 +132,7 @@ const forumSections = computed(() => siteStore.forumTree.map((section) => ({
   height: 20px;
   padding: 0 4px;
   border-radius: 10px;
-  background: #f5222d;
+  background: var(--color-danger);
   color: #fff;
   font-size: 11px;
   font-weight: 700;

@@ -34,7 +34,7 @@ const icons = { success: '✓', error: '✕', info: 'ℹ', warning: '!' }
   gap: 8px;
   padding: 9px 18px;
   border-radius: 4px;
-  background: #fff;
+  background: var(--color-bg-white);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   font-size: 14px;
   color: var(--color-text);

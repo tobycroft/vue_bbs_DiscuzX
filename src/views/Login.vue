@@ -108,8 +108,8 @@ async function submit() {
   margin: -8px 0 16px;
   padding: 8px 10px;
   border-radius: 4px;
-  background: #fff7e6;
-  color: #ad6800;
+  background: var(--color-surface-warning);
+  color: var(--color-warning-text);
   font-size: 12px;
   text-align: center;
 }

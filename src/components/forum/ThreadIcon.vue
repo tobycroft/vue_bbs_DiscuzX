@@ -36,12 +36,12 @@ const tip = computed(() => `${label.value} · ${props.isNew ? '未读' : '已读
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #b4bcc8;
+  color: var(--color-text-light);
   flex-shrink: 0;
 }
 
 .thread-icon.unread {
-  color: #f5a623;
+  color: var(--color-warning);
 }
 
 .icon-img {

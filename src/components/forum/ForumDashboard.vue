@@ -214,7 +214,7 @@ onUnmounted(clearCarousel)
 }
 
 .dash-item:hover {
-  background: #fafcff;
+  background: var(--color-surface-hover);
 }
 
 .dash-rank {
@@ -223,8 +223,8 @@ onUnmounted(clearCarousel)
   line-height: 18px;
   text-align: center;
   border-radius: 3px;
-  background: #eff1f5;
-  color: #98a2b3;
+  background: var(--color-surface-muted);
+  color: var(--color-text-light);
   font-size: 11px;
   font-weight: 700;
   flex-shrink: 0;
@@ -249,7 +249,7 @@ onUnmounted(clearCarousel)
 .dash-tag {
   flex-shrink: 0;
   padding: 0 4px;
-  border: 1px solid #cfe0ff;
+  border: 1px solid var(--color-border-primary-soft);
   border-radius: 2px;
   color: var(--color-primary);
   font-size: 11px;
@@ -391,7 +391,7 @@ onUnmounted(clearCarousel)
 }
 
 .carousel-dot.active {
-  background: #fff;
+  background: var(--color-bg-white);
   transform: scale(1.3);
 }
 

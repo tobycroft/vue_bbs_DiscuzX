@@ -30,9 +30,13 @@ const activeTheme = computed(() => {
   if (mine === 'classic' || mine === 'default') return mine
   return siteStore.siteTheme === 'classic' ? 'classic' : 'default'
 })
+siteStore.initColorMode()
 watchEffect(() => {
   document.documentElement.dataset.theme = activeTheme.value
   document.documentElement.dataset.layout = siteStore.widthMode
+  document.documentElement.dataset.colorMode = siteStore.resolvedColorMode
+  document.documentElement.dataset.colorModePreference = siteStore.colorMode
+  document.documentElement.style.colorScheme = siteStore.resolvedColorMode
 })
 
 // 站点名异步加载完成后，刷新当前页面标题（路由标题用站点名后缀）。

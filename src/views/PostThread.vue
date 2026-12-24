@@ -198,7 +198,7 @@ async function submit() {
   font-size: 14px;
   box-sizing: border-box;
   outline: none;
-  background: #fff;
+  background: var(--color-bg-white);
 }
 .form-select:focus,
 .form-input:focus {

@@ -2,6 +2,34 @@ import { defineStore } from 'pinia'
 import api from '@/api'
 
 const WIDTH_KEY = 'bbs_width_mode'
+const COLOR_MODE_KEY = 'bbs_color_mode'
+export const COLOR_MODES = ['auto', 'light', 'dark']
+
+function readColorMode() {
+  try {
+    const saved = localStorage.getItem(COLOR_MODE_KEY)
+    if (COLOR_MODES.includes(saved)) return saved
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+  return 'auto'
+}
+
+function systemPrefersDark() {
+  return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+let colorModeInited = false
+let mediaQuery = null
+
+/** 首屏渲染前应用一次，避免暗色/亮色闪烁 */
+export function applyInitialColorMode() {
+  const mode = readColorMode()
+  const resolved = mode === 'auto' ? (systemPrefersDark() ? 'dark' : 'light') : mode
+  document.documentElement.dataset.colorMode = resolved
+  document.documentElement.dataset.colorModePreference = mode
+  document.documentElement.style.colorScheme = resolved
+}
 
 /** 站点公共数据：版块树、统计、在线会员（首页/导航共用） */
 export const useSiteStore = defineStore('site', {
@@ -17,6 +45,9 @@ export const useSiteStore = defineStore('site', {
     siteTheme: 'default',
     // 经典皮肤的版式：wide=满屏（默认），narrow=窄版 960px；按浏览器记忆
     widthMode: localStorage.getItem(WIDTH_KEY) === 'narrow' ? 'narrow' : 'wide',
+    // 色彩模式：auto（默认，跟随系统）/ light（明亮）/ dark（暗黑）；按浏览器记忆
+    colorMode: readColorMode(),
+    systemDark: systemPrefersDark(),
     forumClosed: false,
     // 注册/登录开关：缺省开启，后端未下发时保持旧行为。
     registrationEnabled: true,
@@ -27,8 +58,28 @@ export const useSiteStore = defineStore('site', {
   getters: {
     hotTopics: (s) => s.stats?.hotTopics || [],
     announcements: (s) => s.stats?.announcements || [],
+    // 实际生效的亮/暗色（auto 时取系统设置）
+    resolvedColorMode: (s) => (s.colorMode === 'auto' ? (s.systemDark ? 'dark' : 'light') : s.colorMode),
   },
   actions: {
+    initColorMode() {
+      if (colorModeInited || typeof window === 'undefined' || !window.matchMedia) return
+      colorModeInited = true
+      mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+      const onChange = (e) => {
+        this.systemDark = e.matches
+      }
+      if (mediaQuery.addEventListener) mediaQuery.addEventListener('change', onChange)
+      else if (mediaQuery.addListener) mediaQuery.addListener(onChange)
+    },
+    setColorMode(mode) {
+      this.colorMode = COLOR_MODES.includes(mode) ? mode : 'auto'
+      try {
+        localStorage.setItem(COLOR_MODE_KEY, this.colorMode)
+      } catch {
+        /* 隐私模式下忽略 */
+      }
+    },
     setWidthMode(mode) {
       this.widthMode = mode === 'narrow' ? 'narrow' : 'wide'
       try {

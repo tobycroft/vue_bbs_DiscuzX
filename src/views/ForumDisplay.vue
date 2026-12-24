@@ -470,7 +470,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 }
 
 .breadcrumb {
-  background: #fff;
+  background: var(--color-bg-white);
   border: 1px solid var(--color-border);
   border-radius: 4px;
   padding: 8px 14px;
@@ -574,7 +574,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
   border-radius: 4px;
   font-size: 14px;
   color: var(--color-text-secondary);
-  background: #fff;
+  background: var(--color-bg-white);
 }
 
 .btn-collect:hover {
@@ -585,7 +585,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 .btn-collect.active {
   border-color: var(--color-warning);
   color: var(--color-warning);
-  background: #fffbe6;
+  background: var(--color-surface-warning);
 }
 
 .btn-post {
@@ -609,7 +609,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
   color: var(--color-text-secondary);
   line-height: 1.9;
   border-top: 1px dashed var(--color-border-light);
-  background: #fffbf0;
+  background: var(--color-surface-warning);
 }
 
 .sub-forum-box {
@@ -632,7 +632,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 }
 
 .sub-forum-item:hover {
-  background: #fafcff;
+  background: var(--color-surface-hover);
 }
 
 .sub-forum-item:nth-child(2n) {
@@ -660,7 +660,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
   height: 16px;
   padding: 0 3px;
   border-radius: 8px;
-  background: #f5222d;
+  background: var(--color-danger);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
@@ -714,7 +714,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
   align-items: center;
   justify-content: space-between;
   padding: 0 14px;
-  background: #fafbfc;
+  background: var(--color-surface-subtle);
   border-bottom: 1px solid var(--color-border-light);
   flex-wrap: wrap;
   gap: 8px;
@@ -777,7 +777,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
   align-items: center;
   gap: 4px;
   padding: 8px 14px;
-  background: #fff;
+  background: var(--color-bg-white);
   border-bottom: 1px solid var(--color-border-light);
   flex-wrap: wrap;
 }
@@ -816,7 +816,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 }
 
 .thread-table {
-  background: #fff;
+  background: var(--color-bg-white);
 }
 
 .thread-row {
@@ -827,7 +827,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 }
 
 .thread-row:not(.thread-row-head):hover {
-  background: #fafcff;
+  background: var(--color-surface-hover);
 }
 
 .thread-row:last-child {
@@ -835,7 +835,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 }
 
 .thread-row-head {
-  background: #fafbfc;
+  background: var(--color-surface-subtle);
   color: var(--color-text-secondary);
   font-size: 12px;
   font-weight: 600;
@@ -911,30 +911,30 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 }
 
 .tag-pin {
-  background: #fff1f0;
-  color: #f5222d;
+  background: var(--color-surface-danger);
+  color: var(--color-danger);
   font-weight: 600;
 }
 
 .tag-essence {
-  background: #fff7e6;
-  color: #fa8c16;
+  background: var(--color-surface-warning);
+  color: var(--color-warning);
   font-weight: 600;
 }
 
 .tag-hot {
-  background: #fff1f0;
-  color: #ff4d4f;
+  background: var(--color-surface-danger);
+  color: var(--color-danger);
 }
 
 .tag-normal {
-  background: #f5f5f5;
+  background: var(--color-surface-muted);
   color: var(--color-text-light);
 }
 
 /* 未读新帖标记：有新主题或新回复（进入版块后自动清除） */
 .tag-new {
-  color: #f5222d;
+  color: var(--color-danger);
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
@@ -964,7 +964,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
 }
 
 .thread-title.hot {
-  color: #cf1322;
+  color: var(--color-danger);
   font-weight: 600;
 }
 
@@ -1025,7 +1025,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
   border-radius: 3px;
   font-size: 12px;
   color: var(--color-text);
-  background: #fff;
+  background: var(--color-bg-white);
   cursor: pointer;
 }
 
@@ -1039,7 +1039,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
   color: var(--color-text-light);
   border-color: var(--color-border-light);
   cursor: not-allowed;
-  background: #fafafa;
+  background: var(--color-surface-subtle);
 }
 
 .page-btn.disabled:hover {
@@ -1103,7 +1103,7 @@ button.back-home {
 }
 
 .icon-picker {
-  background: #fff;
+  background: var(--color-bg-white);
   border-radius: 8px;
   width: min(540px, 100%);
   padding: 16px 18px;
@@ -1138,7 +1138,7 @@ button.back-home {
   align-items: center;
   gap: 8px;
   border: 1px solid var(--color-border);
-  background: #fff;
+  background: var(--color-bg-white);
   border-radius: 4px;
   padding: 8px 10px;
   font-size: 12px;
@@ -1174,7 +1174,7 @@ button.back-home {
 
 .icon-cancel {
   border: 1px solid var(--color-border);
-  background: #fff;
+  background: var(--color-bg-white);
   border-radius: 4px;
   padding: 6px 14px;
   font-size: 12px;

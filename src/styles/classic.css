@@ -27,18 +27,18 @@ html[data-theme='classic'] {
 }
 
 html[data-theme='classic'] body {
-  background: #fff;
-  color: #333;
+  background: var(--color-bg-white);
+  color: var(--color-text);
   font-size: 12px;
   font-family: Tahoma, Helvetica, Arial, 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
 }
 
 html[data-theme='classic'] a {
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] a:hover {
-  color: #2b7acd;
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
@@ -50,14 +50,14 @@ html[data-theme='classic'] .container {
 }
 
 html[data-theme='classic'] .app-main {
-  background: #fff;
+  background: var(--color-bg-white);
 }
 
 /* ── 顶部：Logo 行 + 蓝色导航条 ───────────────────────────── */
 
 html[data-theme='classic'] .site-header {
   position: static;
-  background: #fff;
+  background: var(--color-bg-white);
   border-bottom: none;
   box-shadow: none;
   padding-top: 4px;
@@ -70,7 +70,7 @@ html[data-theme='classic'] .header-main {
 }
 
 html[data-theme='classic'] .logo-text {
-  color: #2b7acd;
+  color: var(--color-primary);
   font-size: 26px;
   font-weight: 700;
   letter-spacing: 0;
@@ -87,25 +87,25 @@ html[data-theme='classic'] .header-right {
 
 html[data-theme='classic'] .search-box {
   width: 300px;
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 0;
 }
 
 html[data-theme='classic'] .search-input {
-  background: #fff;
+  background: var(--color-bg-white);
   padding: 5px 8px;
   font-size: 12px;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .search-btn {
-  background: #2b7acd;
+  background: var(--color-primary);
   font-size: 12px;
   padding: 0 12px;
 }
 
 html[data-theme='classic'] .search-btn:hover {
-  background: #1f5f9e;
+  background: var(--color-primary-dark);
 }
 
 html[data-theme='classic'] .user-area {
@@ -114,38 +114,38 @@ html[data-theme='classic'] .user-area {
 }
 
 html[data-theme='classic'] .link-login {
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .link-register,
 html[data-theme='classic'] .admin-link {
-  background: #2b7acd;
+  background: var(--color-primary);
   border-radius: 2px;
   padding: 4px 12px;
   font-size: 12px;
 }
 
 html[data-theme='classic'] .admin-link {
-  background: #1f5f9e;
+  background: var(--color-primary-dark);
 }
 
 html[data-theme='classic'] .logout-btn {
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 2px;
-  color: #666;
-  background: linear-gradient(#fff, #f2f2f2);
+  color: var(--color-text-secondary);
+  background: linear-gradient(var(--color-bg-white), var(--color-surface-muted));
 }
 
 html[data-theme='classic'] .logout-btn:hover {
-  color: #c33;
-  border-color: #c33;
+  color: var(--color-danger);
+  border-color: var(--color-danger);
 }
 
 html[data-theme='classic'] .classic-nav {
   display: block;
-  background: #2b7acd;
-  background-image: linear-gradient(#3d8ad8, #2b7acd);
-  border-bottom: 1px solid #1f5f9e;
+  background: var(--color-primary);
+  background-image: linear-gradient(var(--color-primary), var(--color-primary));
+  border-bottom: 1px solid var(--color-primary-dark);
 }
 
 html[data-theme='classic'] .classic-nav-inner {
@@ -169,7 +169,7 @@ html[data-theme='classic'] .classic-nav-item:hover {
 }
 
 html[data-theme='classic'] .classic-nav-item.active {
-  background: #1f5f9e;
+  background: var(--color-primary-dark);
   color: #fff;
   font-weight: 700;
 }
@@ -188,7 +188,7 @@ html[data-theme='classic'] .classic-width-toggle {
 }
 
 html[data-theme='classic'] .classic-width-toggle:hover {
-  background: #1f5f9e;
+  background: var(--color-primary-dark);
 }
 
 html[data-theme='classic'][data-layout='narrow'] .container {
@@ -215,9 +215,9 @@ html[data-theme='classic'][data-layout='narrow'] .dash-metric {
 /* ── 区块 / 卡片（.card → .bm） ──────────────────────────── */
 
 html[data-theme='classic'] .card {
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 0;
-  background: #fff;
+  background: var(--color-bg-white);
   margin-bottom: 10px;
   box-shadow: none;
 }
@@ -225,16 +225,16 @@ html[data-theme='classic'] .card {
 html[data-theme='classic'] .block-header {
   height: 34px;
   padding: 0 10px;
-  background: #f2f2f2;
-  color: #333;
-  border-bottom: 1px solid #cdcdcd;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
   border-radius: 0;
   font-size: 14px;
   font-weight: 700;
 }
 
 html[data-theme='classic'] .block-header .block-title {
-  color: #333;
+  color: var(--color-text);
   font-size: 14px;
   font-weight: 700;
   gap: 0;
@@ -250,13 +250,13 @@ html[data-theme='classic'] .block-header .block-title::before {
   width: 8px;
   height: 8px;
   margin-right: 7px;
-  background: #2b7acd;
+  background: var(--color-primary);
 }
 
 html[data-theme='classic'] .block-header .block-more,
 html[data-theme='classic'] .block-header .dash-count,
 html[data-theme='classic'] .block-header .section-desc {
-  color: #888;
+  color: var(--color-text-light);
   font-size: 12px;
   font-weight: 400;
 }
@@ -264,25 +264,25 @@ html[data-theme='classic'] .block-header .section-desc {
 html[data-theme='classic'] .breadcrumb {
   background: transparent;
   border: none;
-  border-bottom: 1px dashed #cdcdcd;
+  border-bottom: 1px dashed var(--color-border);
   border-radius: 0;
   padding: 6px 0 8px;
   margin-bottom: 10px;
   font-size: 12px;
-  color: #666;
+  color: var(--color-text-secondary);
   gap: 5px;
 }
 
 html[data-theme='classic'] .breadcrumb .sep {
-  color: #ccc;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .crumb-link {
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .crumb-current {
-  color: #333;
+  color: var(--color-text);
   font-weight: 400;
 }
 
@@ -302,11 +302,11 @@ html[data-theme='classic'] .dash-item {
   min-height: 34px;
   padding: 5px 10px;
   gap: 6px;
-  border-bottom: 1px dotted #e0e0e0;
+  border-bottom: 1px dotted var(--color-border-light);
 }
 
 html[data-theme='classic'] .dash-item:hover {
-  background: #f7fbff;
+  background: var(--color-primary-soft);
 }
 
 html[data-theme='classic'] .dash-rank {
@@ -314,30 +314,30 @@ html[data-theme='classic'] .dash-rank {
   height: 16px;
   line-height: 16px;
   border-radius: 0;
-  background: #e5edf2;
-  color: #666;
+  background: var(--color-primary-soft);
+  color: var(--color-text-secondary);
   font-size: 10px;
 }
 
 html[data-theme='classic'] .dash-rank.is-top {
-  background: #2b7acd;
+  background: var(--color-primary);
   color: #fff;
 }
 
 html[data-theme='classic'] .dash-title {
   font-size: 13px;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .dash-title:hover {
-  color: #2b7acd;
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
 html[data-theme='classic'] .dash-tag {
-  border: 1px solid #cfe0f0;
-  background: #f0f7fd;
-  color: #2b7acd;
+  border: 1px solid var(--color-border-primary-soft);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
   border-radius: 0;
   line-height: 15px;
 }
@@ -345,19 +345,19 @@ html[data-theme='classic'] .dash-tag {
 html[data-theme='classic'] .dash-meta,
 html[data-theme='classic'] .dash-metric {
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .carousel-stage {
   min-height: 190px;
-  background: #e5edf2;
+  background: var(--color-primary-soft);
 }
 
 /* ── 首页版块列表（.forum-cell → 表格行） ───────────────── */
 
 html[data-theme='classic'] .forum-grid {
   display: block;
-  background: #fff;
+  background: var(--color-bg-white);
 }
 
 html[data-theme='classic'] .forum-cell {
@@ -367,11 +367,11 @@ html[data-theme='classic'] .forum-cell {
   gap: 10px;
   padding: 8px 10px;
   border-right: none;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 html[data-theme='classic'] .forum-cell:hover {
-  background: #f7fbff;
+  background: var(--color-primary-soft);
 }
 
 html[data-theme='classic'] .forum-cell:last-child {
@@ -415,27 +415,27 @@ html[data-theme='classic'] .forum-name-row {
 html[data-theme='classic'] .forum-name {
   font-size: 14px;
   font-weight: 700;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .forum-name:hover {
-  color: #2b7acd;
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
 html[data-theme='classic'] .today-new {
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .today-new em {
-  color: #d9534f;
+  color: var(--color-danger);
   font-weight: 400;
 }
 
 html[data-theme='classic'] .forum-desc {
   font-size: 12px;
-  color: #888;
+  color: var(--color-text-light);
   margin-bottom: 3px;
   -webkit-line-clamp: 1;
 }
@@ -446,7 +446,7 @@ html[data-theme='classic'] .forum-sub {
 }
 
 html[data-theme='classic'] .sub-link {
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .forum-last {
@@ -454,17 +454,17 @@ html[data-theme='classic'] .forum-last {
 }
 
 html[data-theme='classic'] .last-title {
-  color: #333;
+  color: var(--color-text);
   font-size: 12px;
 }
 
 html[data-theme='classic'] .last-meta {
-  color: #999;
+  color: var(--color-text-light);
   font-size: 11px;
 }
 
 html[data-theme='classic'] .last-author {
-  color: #2b7acd;
+  color: var(--color-primary);
 }
 
 html[data-theme='classic'] .forum-counts {
@@ -477,7 +477,7 @@ html[data-theme='classic'] .forum-counts {
   white-space: nowrap;
   text-align: left;
   padding-left: 12px;
-  border-left: 1px solid #e5e5e5;
+  border-left: 1px solid var(--color-border-light);
 }
 
 html[data-theme='classic'] .count-item {
@@ -491,14 +491,14 @@ html[data-theme='classic'] .count-item {
 html[data-theme='classic'] .count-num {
   font-size: 12px;
   font-weight: 400;
-  color: #2b7acd;
+  color: var(--color-primary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 html[data-theme='classic'] .count-label {
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-light);
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -531,18 +531,18 @@ html[data-theme='classic'] .forum-head-title {
 
 html[data-theme='classic'] .forum-head-desc {
   font-size: 12px;
-  color: #888;
+  color: var(--color-text-light);
   margin-bottom: 6px;
 }
 
 html[data-theme='classic'] .forum-head-meta {
   gap: 14px;
   font-size: 12px;
-  color: #888;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .forum-head-meta .today em {
-  color: #d9534f;
+  color: var(--color-danger);
 }
 
 html[data-theme='classic'] .forum-head-actions {
@@ -554,31 +554,31 @@ html[data-theme='classic'] .btn-post {
   font-size: 13px;
   font-weight: 400;
   border-radius: 2px;
-  background: #2b7acd;
-  border: 1px solid #1f5f9e;
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary-dark);
 }
 
 html[data-theme='classic'] .btn-collect {
   padding: 5px 12px;
   font-size: 12px;
   border-radius: 2px;
-  border: 1px solid #cdcdcd;
-  color: #666;
-  background: linear-gradient(#fff, #f2f2f2);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  background: linear-gradient(var(--color-bg-white), var(--color-surface-muted));
 }
 
 html[data-theme='classic'] .forum-rules {
-  background: #fffdf3;
-  border-top: 1px dotted #cdcdcd;
+  background: var(--color-surface-warning);
+  border-top: 1px dotted var(--color-border);
   padding: 8px 12px;
   font-size: 12px;
   line-height: 1.9;
-  color: #777;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .sub-forum-item {
-  border-right: 1px solid #e5e5e5;
-  border-bottom: 1px solid #e5e5e5;
+  border-right: 1px solid var(--color-border-light);
+  border-bottom: 1px solid var(--color-border-light);
   border-radius: 0;
   padding: 8px 10px;
 }
@@ -591,13 +591,13 @@ html[data-theme='classic'] .sub-forum-name {
 html[data-theme='classic'] .sub-forum-meta,
 html[data-theme='classic'] .sub-forum-last {
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .type-bar {
   padding: 0 10px;
-  background: #f7f7f7;
-  border-bottom: 1px solid #cdcdcd;
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border);
   gap: 4px;
 }
 
@@ -606,22 +606,22 @@ html[data-theme='classic'] .type-item {
   font-size: 12px;
   border-bottom: none;
   margin-bottom: 0;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .type-item.active {
-  color: #2b7acd;
+  color: var(--color-primary);
   font-weight: 700;
-  border-bottom: 2px solid #2b7acd;
+  border-bottom: 2px solid var(--color-primary);
 }
 
 html[data-theme='classic'] .type-item em {
   font-size: 11px;
-  color: #aaa;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .sort-label {
-  color: #888;
+  color: var(--color-text-light);
   font-size: 12px;
 }
 
@@ -630,56 +630,56 @@ html[data-theme='classic'] .sort-item {
   border: 1px solid transparent;
   border-radius: 0;
   font-size: 12px;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .sort-item.active {
-  background: #e5edf2;
-  border-color: #c2d5e3;
-  color: #2b7acd;
+  background: var(--color-primary-soft);
+  border-color: var(--color-border-primary-soft);
+  color: var(--color-primary);
 }
 
 html[data-theme='classic'] .thread-filter-bar {
   padding: 6px 10px;
-  background: #fbfbfb;
-  border-bottom: 1px solid #e5e5e5;
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border-light);
   gap: 5px;
 }
 
 html[data-theme='classic'] .filter-item {
   padding: 3px 9px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--color-border-light);
   border-radius: 0;
-  background: #fff;
+  background: var(--color-bg-white);
   font-size: 12px;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .filter-item.active {
-  background: #2b7acd;
-  border-color: #1f5f9e;
+  background: var(--color-primary);
+  border-color: var(--color-primary-dark);
   color: #fff;
   font-weight: 400;
 }
 
 html[data-theme='classic'] .show-pinned {
   font-size: 12px;
-  color: #888;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .thread-row {
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 html[data-theme='classic'] .thread-row:not(.thread-row-head):hover {
-  background: #f7fbff;
+  background: var(--color-primary-soft);
 }
 
 html[data-theme='classic'] .thread-row-head {
   height: 32px;
-  background: #e5edf2;
-  border-bottom: 1px solid #cdcdcd;
-  color: #444;
+  background: var(--color-primary-soft);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
   font-size: 12px;
   font-weight: 700;
 }
@@ -706,29 +706,29 @@ html[data-theme='classic'] .col-count {
 
 html[data-theme='classic'] .col-last {
   width: 165px;
-  border-left: 1px solid #e5e5e5;
+  border-left: 1px solid var(--color-border-light);
 }
 
 html[data-theme='classic'] .thread-title {
   font-size: 13px;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .thread-title:hover {
-  color: #2b7acd;
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
 html[data-theme='classic'] .thread-title.hot {
-  color: #c00;
+  color: var(--color-danger);
   font-weight: 400;
 }
 
 html[data-theme='classic'] .thread-type {
-  background: #eef4fa;
-  border: 1px solid #cfe0f0;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border-primary-soft);
   border-radius: 0;
-  color: #2b7acd;
+  color: var(--color-primary);
 }
 
 html[data-theme='classic'] .tag {
@@ -739,18 +739,18 @@ html[data-theme='classic'] .tag {
 }
 
 html[data-theme='classic'] .tag-pin {
-  background: #fde8e6;
-  color: #c33;
+  background: var(--color-surface-danger);
+  color: var(--color-danger);
 }
 
 html[data-theme='classic'] .tag-essence {
-  background: #fff4e0;
-  color: #e08a00;
+  background: var(--color-surface-warning);
+  color: var(--color-warning);
 }
 
 html[data-theme='classic'] .tag-hot {
-  background: #fdece9;
-  color: #e05b3f;
+  background: var(--color-surface-danger);
+  color: var(--color-danger);
 }
 
 html[data-theme='classic'] .tag-normal {
@@ -759,17 +759,17 @@ html[data-theme='classic'] .tag-normal {
 
 html[data-theme='classic'] .author-name {
   font-size: 12px;
-  color: #2b7acd;
+  color: var(--color-primary);
 }
 
 html[data-theme='classic'] .num-replies {
-  color: #2b7acd;
+  color: var(--color-primary);
   font-weight: 400;
 }
 
 html[data-theme='classic'] .num-views,
 html[data-theme='classic'] .last-time {
-  color: #999;
+  color: var(--color-text-light);
   font-size: 11px;
 }
 
@@ -779,58 +779,58 @@ html[data-theme='classic'] .last-author {
 
 html[data-theme='classic'] .thread-empty {
   padding: 30px 0;
-  color: #999;
+  color: var(--color-text-light);
   font-size: 12px;
 }
 
 html[data-theme='classic'] .pagination {
   padding: 10px;
   gap: 4px;
-  border-top: 1px solid #e5e5e5;
-  background: #fafafa;
+  border-top: 1px solid var(--color-border-light);
+  background: var(--color-surface-subtle);
 }
 
 html[data-theme='classic'] .page-btn,
 html[data-theme='classic'] .page-num {
   padding: 3px 9px;
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 0;
-  background: #fff;
+  background: var(--color-bg-white);
   font-size: 12px;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .page-num.active {
-  background: #2b7acd;
-  border-color: #2b7acd;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
   color: #fff;
   font-weight: 400;
 }
 
 html[data-theme='classic'] .page-btn.disabled,
 html[data-theme='classic'] .page-btn.disabled:hover {
-  background: #f5f5f5;
-  border-color: #e5e5e5;
-  color: #bbb;
+  background: var(--color-surface-muted);
+  border-color: var(--color-border-light);
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .page-info {
   font-size: 12px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .not-found {
   padding: 40px 20px;
-  color: #888;
+  color: var(--color-text-light);
   font-size: 12px;
 }
 
 html[data-theme='classic'] .back-home {
-  background: #2b7acd;
+  background: var(--color-primary);
   border-radius: 2px;
   padding: 5px 16px;
   font-size: 12px;
-  border: 1px solid #1f5f9e;
+  border: 1px solid var(--color-primary-dark);
 }
 
 /* ── 帖子页（楼层） ─────────────────────────────────────── */
@@ -849,10 +849,10 @@ html[data-theme='classic'] .thread-head-bar {
 }
 
 html[data-theme='classic'] .thread-type-tag {
-  background: #eef4fa;
-  border: 1px solid #cfe0f0;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border-primary-soft);
   border-radius: 0;
-  color: #2b7acd;
+  color: var(--color-primary);
   font-size: 11px;
   padding: 1px 6px;
 }
@@ -865,26 +865,26 @@ html[data-theme='classic'] .thread-title-text {
 
 html[data-theme='classic'] .thread-head-meta {
   font-size: 12px;
-  color: #888;
+  color: var(--color-text-light);
   gap: 8px;
 }
 
 html[data-theme='classic'] .meta-divider {
-  color: #ddd;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .head-act {
   padding: 3px 10px;
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 2px;
-  background: linear-gradient(#fff, #f2f2f2);
+  background: linear-gradient(var(--color-bg-white), var(--color-surface-muted));
   font-size: 12px;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .head-act-primary {
-  background: #2b7acd;
-  border-color: #1f5f9e;
+  background: var(--color-primary);
+  border-color: var(--color-primary-dark);
   color: #fff;
 }
 
@@ -894,15 +894,15 @@ html[data-theme='classic'] .post-list {
 
 html[data-theme='classic'] .post-item {
   margin-bottom: 8px;
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 0;
 }
 
 html[data-theme='classic'] .post-left {
   width: 170px;
   padding: 10px 8px;
-  background: #f7f7f7;
-  border-right: 1px solid #e5e5e5;
+  background: var(--color-surface-subtle);
+  border-right: 1px solid var(--color-border-light);
 }
 
 html[data-theme='classic'] .author-avatar {
@@ -913,7 +913,7 @@ html[data-theme='classic'] .author-avatar {
 
 html[data-theme='classic'] .author-avatar img {
   border-radius: 0;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--color-border-light);
   box-shadow: none;
 }
 
@@ -924,14 +924,14 @@ html[data-theme='classic'] .post-left .author-name {
 
 html[data-theme='classic'] .author-group {
   font-size: 11px;
-  color: #888;
+  color: var(--color-text-light);
   margin-bottom: 6px;
 }
 
 html[data-theme='classic'] .level-name,
 html[data-theme='classic'] .level-tip {
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .level-bar {
@@ -941,12 +941,12 @@ html[data-theme='classic'] .level-bar {
 }
 
 html[data-theme='classic'] .level-bar-inner {
-  background: #2b7acd;
+  background: var(--color-primary);
 }
 
 html[data-theme='classic'] .author-profile,
 html[data-theme='classic'] .author-stats {
-  border-top: 1px dotted #cdcdcd;
+  border-top: 1px dotted var(--color-border);
   padding-top: 6px;
 }
 
@@ -965,16 +965,16 @@ html[data-theme='classic'] .post-meta-top {
   gap: 10px;
   padding-bottom: 8px;
   margin-bottom: 10px;
-  border-bottom: 1px dashed #e5e5e5;
-  color: #999;
+  border-bottom: 1px dashed var(--color-border-light);
+  color: var(--color-text-light);
   font-size: 12px;
 }
 
 html[data-theme='classic'] .floor-tag {
-  background: #e5edf2;
-  border: 1px solid #cfe0f0;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border-primary-soft);
   border-radius: 0;
-  color: #2b7acd;
+  color: var(--color-primary);
   font-size: 11px;
   padding: 0 5px;
 }
@@ -982,22 +982,22 @@ html[data-theme='classic'] .floor-tag {
 html[data-theme='classic'] .post-content {
   font-size: 15px;
   line-height: 1.8;
-  color: #333;
+  color: var(--color-text);
   min-height: 80px;
 }
 
 html[data-theme='classic'] .post-content a {
-  color: #2b7acd;
+  color: var(--color-primary);
 }
 
 html[data-theme='classic'] .post-content img {
   max-width: 100%;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--color-border-light);
 }
 
 html[data-theme='classic'] .comments-box {
-  border: 1px solid #e5e5e5;
-  background: #fbfbfb;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-surface-subtle);
   border-radius: 0;
   margin-top: 10px;
 }
@@ -1005,43 +1005,43 @@ html[data-theme='classic'] .comments-box {
 html[data-theme='classic'] .comments-title {
   font-size: 12px;
   font-weight: 700;
-  color: #666;
-  border-bottom: 1px dotted #e0e0e0;
+  color: var(--color-text-secondary);
+  border-bottom: 1px dotted var(--color-border-light);
 }
 
 html[data-theme='classic'] .comment-item {
   font-size: 12px;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .post-actions {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #e5e5e5;
+  border-top: 1px dashed var(--color-border-light);
 }
 
 html[data-theme='classic'] .post-act {
   font-size: 12px;
-  color: #888;
+  color: var(--color-text-light);
   padding: 2px 8px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--color-border-light);
   border-radius: 2px;
-  background: #fbfbfb;
+  background: var(--color-surface-subtle);
 }
 
 html[data-theme='classic'] .post-act:hover {
-  color: #2b7acd;
-  border-color: #cfe0f0;
+  color: var(--color-primary);
+  border-color: var(--color-border-primary-soft);
 }
 
 html[data-theme='classic'] .post-pagination {
   padding: 10px;
-  background: #fafafa;
+  background: var(--color-surface-subtle);
 }
 
 html[data-theme='classic'] .page-info-text {
   font-size: 12px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .quick-reply .block-header {
@@ -1053,8 +1053,8 @@ html[data-theme='classic'] .reply-body {
 }
 
 html[data-theme='classic'] .reply-submit {
-  background: #2b7acd;
-  border: 1px solid #1f5f9e;
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary-dark);
   border-radius: 2px;
   color: #fff;
   font-size: 12px;
@@ -1067,7 +1067,7 @@ html[data-theme='classic'] .back-forum {
 }
 
 html[data-theme='classic'] .back-link {
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 /* ── 表单控件（全站通用） ───────────────────────────────── */
@@ -1083,10 +1083,10 @@ html[data-theme='classic'] input[type='search'],
 html[data-theme='classic'] input[type='number'],
 html[data-theme='classic'] textarea,
 html[data-theme='classic'] select {
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 0;
-  background: #fff;
-  color: #333;
+  background: var(--color-bg-white);
+  color: var(--color-text);
   font-size: 12px;
   padding: 4px 6px;
   font-family: inherit;
@@ -1097,7 +1097,7 @@ html[data-theme='classic'] input[type='password']:focus,
 html[data-theme='classic'] input[type='email']:focus,
 html[data-theme='classic'] textarea:focus,
 html[data-theme='classic'] select:focus {
-  border-color: #2b7acd;
+  border-color: var(--color-primary);
   outline: none;
 }
 
@@ -1118,8 +1118,8 @@ html[data-theme='classic'] .btn-primary,
 html[data-theme='classic'] .primary-btn,
 html[data-theme='classic'] .auth-submit,
 html[data-theme='classic'] .pg-btn.active {
-  background: #2b7acd;
-  border: 1px solid #1f5f9e;
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary-dark);
   color: #fff;
 }
 
@@ -1128,22 +1128,22 @@ html[data-theme='classic'] .btn-plain,
 html[data-theme='classic'] .pg-btn,
 html[data-theme='classic'] .load-more-btn,
 html[data-theme='classic'] .small-btn {
-  border: 1px solid #cdcdcd;
-  background: linear-gradient(#fff, #f2f2f2);
-  color: #333;
+  border: 1px solid var(--color-border);
+  background: linear-gradient(var(--color-bg-white), var(--color-surface-muted));
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .btn-mini {
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 2px;
-  background: linear-gradient(#fff, #f2f2f2);
-  color: #666;
+  background: linear-gradient(var(--color-bg-white), var(--color-surface-muted));
+  color: var(--color-text-secondary);
   font-size: 11px;
 }
 
 html[data-theme='classic'] .btn-mini.ghost {
-  background: #fff;
-  color: #888;
+  background: var(--color-bg-white);
+  color: var(--color-text-light);
 }
 
 /* ── 登录 / 注册 ───────────────────────────────────────── */
@@ -1153,7 +1153,7 @@ html[data-theme='classic'] .auth-page {
 }
 
 html[data-theme='classic'] .auth-card {
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 0;
   box-shadow: none;
 }
@@ -1161,18 +1161,18 @@ html[data-theme='classic'] .auth-card {
 html[data-theme='classic'] .auth-title {
   font-size: 16px;
   font-weight: 700;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--color-border-light);
   padding-bottom: 8px;
 }
 
 html[data-theme='classic'] .form-row label {
   font-size: 12px;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .auth-alt {
   font-size: 12px;
-  color: #888;
+  color: var(--color-text-light);
 }
 
 /* ── 搜索 ─────────────────────────────────────────────── */
@@ -1188,37 +1188,37 @@ html[data-theme='classic'] .uc-page {
 html[data-theme='classic'] .search-head {
   padding: 10px 12px;
   font-size: 12px;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .result-row {
-  border-bottom: 1px dotted #e0e0e0;
+  border-bottom: 1px dotted var(--color-border-light);
   padding: 10px 12px;
 }
 
 html[data-theme='classic'] .result-row:hover {
-  background: #f7fbff;
+  background: var(--color-primary-soft);
 }
 
 html[data-theme='classic'] .result-title {
   font-size: 14px;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .result-title:hover {
-  color: #2b7acd;
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
 html[data-theme='classic'] .result-main,
 html[data-theme='classic'] .result-meta {
   font-size: 12px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .result-forum,
 html[data-theme='classic'] .result-score {
-  color: #2b7acd;
+  color: var(--color-primary);
   font-size: 11px;
 }
 
@@ -1236,15 +1236,15 @@ html[data-theme='classic'] .uc-uname {
 
 html[data-theme='classic'] .uc-group {
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .uc-credits {
-  border-top: 1px dotted #e0e0e0;
+  border-top: 1px dotted var(--color-border-light);
   margin-top: 8px;
   padding-top: 8px;
   font-size: 11px;
-  color: #888;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .uc-nav {
@@ -1258,28 +1258,28 @@ html[data-theme='classic'] .uc-nav-item {
   text-align: left;
   padding: 8px 12px;
   border: none;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border-light);
   border-left: 3px solid transparent;
-  background: #fff;
-  color: #333;
+  background: var(--color-bg-white);
+  color: var(--color-text);
   font-size: 12px;
   cursor: pointer;
 }
 
 html[data-theme='classic'] .uc-nav-item:hover {
-  background: #f7fbff;
-  color: #2b7acd;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 
 html[data-theme='classic'] .uc-nav-item.active {
-  background: #e8f1fa;
-  border-left-color: #2b7acd;
-  color: #2b7acd;
+  background: var(--color-primary-soft);
+  border-left-color: var(--color-primary);
+  color: var(--color-primary);
   font-weight: 700;
 }
 
 html[data-theme='classic'] .nav-badge {
-  background: #d9534f;
+  background: var(--color-danger);
   border-radius: 8px;
   color: #fff;
   font-size: 10px;
@@ -1293,10 +1293,10 @@ html[data-theme='classic'] .uc-panel {
 html[data-theme='classic'] .uc-panel h3 {
   font-size: 14px;
   font-weight: 700;
-  color: #333;
+  color: var(--color-text);
   padding-bottom: 8px;
   margin-bottom: 12px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 html[data-theme='classic'] .pf-row,
@@ -1309,43 +1309,43 @@ html[data-theme='classic'] .form-row {
 html[data-theme='classic'] .pf-row > label,
 html[data-theme='classic'] .field-label {
   font-size: 12px;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 html[data-theme='classic'] .item-row {
-  border-bottom: 1px dotted #e0e0e0;
+  border-bottom: 1px dotted var(--color-border-light);
   padding: 8px 0;
   font-size: 12px;
 }
 
 html[data-theme='classic'] .item-title {
-  color: #333;
+  color: var(--color-text);
   font-size: 13px;
 }
 
 html[data-theme='classic'] .item-title:hover {
-  color: #2b7acd;
+  color: var(--color-primary);
   text-decoration: underline;
 }
 
 html[data-theme='classic'] .item-meta {
-  color: #999;
+  color: var(--color-text-light);
   font-size: 11px;
 }
 
 html[data-theme='classic'] .switch-row {
-  border-bottom: 1px dotted #e0e0e0;
+  border-bottom: 1px dotted var(--color-border-light);
   padding: 8px 0;
 }
 
 html[data-theme='classic'] .switch-text b {
   font-size: 12px;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .switch-text small {
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .space-head {
@@ -1356,12 +1356,12 @@ html[data-theme='classic'] .space-meta,
 html[data-theme='classic'] .space-bio,
 html[data-theme='classic'] .space-stats {
   font-size: 12px;
-  color: #888;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .thread-row.thread-list,
 html[data-theme='classic'] .space-threads .thread-row {
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 html[data-theme='classic'] .space-threads .thread-title {
@@ -1372,8 +1372,8 @@ html[data-theme='classic'] .space-threads .thread-title {
 
 html[data-theme='classic'] .notify-head {
   padding: 8px 12px;
-  background: #f7f7f7;
-  border-bottom: 1px solid #cdcdcd;
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border);
   font-size: 12px;
 }
 
@@ -1385,7 +1385,7 @@ html[data-theme='classic'] .post-title {
   font-size: 14px;
   font-weight: 700;
   padding-bottom: 8px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--color-border-light);
   margin-bottom: 12px;
 }
 
@@ -1395,53 +1395,53 @@ html[data-theme='classic'] .form-select {
 }
 
 html[data-theme='classic'] .modal-box {
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 0;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
 }
 
 html[data-theme='classic'] .modal-header {
-  background: #f2f2f2;
-  border-bottom: 1px solid #cdcdcd;
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
   border-radius: 0;
   font-size: 14px;
   font-weight: 700;
-  color: #333;
+  color: var(--color-text);
 }
 
 html[data-theme='classic'] .modal-footer {
-  background: #fafafa;
-  border-top: 1px solid #e5e5e5;
+  background: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border-light);
   border-radius: 0;
 }
 
 html[data-theme='classic'] .rich-editor {
-  border: 1px solid #cdcdcd;
+  border: 1px solid var(--color-border);
   border-radius: 0;
 }
 
 html[data-theme='classic'] .editor-toolbar {
-  background: #f7f7f7;
-  border-bottom: 1px solid #e5e5e5;
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border-light);
   border-radius: 0;
 }
 
 html[data-theme='classic'] .editor-content {
-  background: #fff;
+  background: var(--color-bg-white);
   font-size: 14px;
   border-radius: 0;
 }
 
 html[data-theme='classic'] .editor-footer {
-  background: #fafafa;
-  border-top: 1px solid #e5e5e5;
+  background: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border-light);
   font-size: 11px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .empty-state {
   padding: 30px 0;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .empty-text {
@@ -1450,17 +1450,17 @@ html[data-theme='classic'] .empty-text {
 
 html[data-theme='classic'] .loading-text {
   font-size: 12px;
-  color: #999;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .announcement-bar {
-  border: 1px solid #cdcdcd;
-  background: #fffdf3;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-warning);
   border-radius: 0;
 }
 
 html[data-theme='classic'] .ann-label {
-  background: #2b7acd;
+  background: var(--color-primary);
   border-radius: 0;
   color: #fff;
   font-size: 11px;
@@ -1473,16 +1473,16 @@ html[data-theme='classic'] .ann-title {
 /* ── 页脚 ─────────────────────────────────────────────── */
 
 html[data-theme='classic'] .site-footer {
-  background: #f7f7f7;
-  border-top: 1px solid #cdcdcd;
+  background: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border);
   margin-top: 10px;
   padding: 14px 0 18px;
-  color: #777;
+  color: var(--color-text-secondary);
   font-size: 12px;
 }
 
 html[data-theme='classic'] .perf-info {
-  color: #aaa;
+  color: var(--color-text-light);
   font-size: 11px;
 }
 
@@ -1540,7 +1540,7 @@ html[data-theme='classic'] .perf-info {
   html[data-theme='classic'] .post-left {
     width: 100%;
     border-right: none;
-    border-bottom: 1px solid #e5e5e5;
+    border-bottom: 1px solid var(--color-border-light);
     text-align: left;
     display: flex;
     flex-wrap: wrap;
@@ -1564,28 +1564,28 @@ html[data-theme='classic'] .perf-info {
 html[data-theme='classic'] .forum-stats-line {
   padding: 8px 10px;
   font-size: 12px;
-  color: #666;
-  background: #f7f7f7;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-subtle);
 }
 
 html[data-theme='classic'] .forum-stats-line .stat-item em {
-  color: #c00;
+  color: var(--color-danger);
   font-weight: 400;
 }
 
 html[data-theme='classic'] .forum-stats-line .stat-newest {
-  color: #2b7acd;
+  color: var(--color-primary);
 }
 
 html[data-theme='classic'] .forum-stats-line .stat-sep {
-  color: #ccc;
+  color: var(--color-text-light);
 }
 
 html[data-theme='classic'] .tag-new {
-  background: #f2fbf5;
+  background: var(--color-surface-success);
   border: 1px solid #a6dcb8;
   border-radius: 0;
-  color: #169e45;
+  color: var(--color-success);
   font-size: 10px;
   line-height: 15px;
   padding: 0 4px;

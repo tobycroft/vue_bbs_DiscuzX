@@ -19,7 +19,7 @@ const fixed = (value) => Number(value || 0).toFixed(4)
 
 <style scoped>
 .site-footer {
-  background: #fff;
+  background: var(--color-bg-white);
   border-top: 1px solid var(--color-border);
   margin-top: 20px;
   padding: 20px 0 28px;

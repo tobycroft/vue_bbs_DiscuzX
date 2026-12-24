@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
@@ -38,6 +38,15 @@ function toggleWidth() {
   siteStore.setWidthMode(siteStore.widthMode === 'narrow' ? 'wide' : 'narrow')
 }
 
+const colorModeLabel = computed(() => ({ auto: '自动', light: '明亮', dark: '暗黑' })[siteStore.colorMode] || '自动')
+const colorModeIcon = computed(() => ({ auto: '◐', light: '☀', dark: '☾' })[siteStore.colorMode] || '◐')
+const colorModeTitle = computed(() => `色彩模式：${colorModeLabel.value}（点击切换）`)
+function cycleColorMode() {
+  const order = ['auto', 'light', 'dark']
+  const next = order[(order.indexOf(siteStore.colorMode) + 1) % order.length]
+  siteStore.setColorMode(next)
+}
+
 async function doLogout() {
   try {
     await api.auth.logout()
@@ -66,6 +75,11 @@ async function doLogout() {
           <input v-model="keyword" type="text" class="search-input" placeholder="搜索帖子、用户、版块" />
           <button type="submit" class="search-btn">搜索</button>
         </form>
+
+        <button type="button" class="color-mode-btn" :title="colorModeTitle" @click="cycleColorMode">
+          <span class="color-mode-icon">{{ colorModeIcon }}</span>
+          <span class="color-mode-label">{{ colorModeLabel }}</span>
+        </button>
 
         <div class="user-area" v-if="!userStore.isLogin">
           <router-link :to="{ name: 'Login' }" class="link-login">登录</router-link>
@@ -118,7 +132,7 @@ async function doLogout() {
 
 <style scoped>
 .site-header {
-  background: #fff;
+  background: var(--color-bg-white);
   border-bottom: 2px solid var(--color-primary);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   position: sticky;
@@ -183,7 +197,7 @@ async function doLogout() {
   outline: none;
   padding: 6px 10px;
   font-size: 13px;
-  background: #f7f8fa;
+  background: var(--color-surface-input);
 }
 
 .search-btn {
@@ -265,6 +279,37 @@ async function doLogout() {
   line-height: 14px;
   padding: 0 4px;
   border-radius: 8px;
+}
+
+.color-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-bg-white);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.color-mode-btn:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.color-mode-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+@media (max-width: 760px) {
+  .color-mode-label {
+    display: none;
+  }
 }
 
 .logout-btn {
