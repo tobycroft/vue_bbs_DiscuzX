@@ -164,7 +164,7 @@
         </section>
 
         <section v-show="activePanel === 'attachDomain'" class="card settings-card">
-          <div class="settings-head"><h3>附件域名</h3><span class="settings-tip">覆盖 AOSS 临时地址的输出域名，改走 CDN；path 与签名参数保持不变。</span></div>
+          <div class="settings-head"><h3>附件设置</h3><span class="settings-tip">覆盖 AOSS 临时地址的输出域名（CDN），以及帖子内附件/图片链接的有效期。</span></div>
           <form class="settings-form" @submit.prevent="saveAttachDomainSettings">
             <div class="settings-row">
               <span class="row-label">域名覆盖</span>
@@ -173,6 +173,14 @@
             <label class="settings-row"><span class="row-label">附件域名</span><input v-model.trim="attachDomainForm.domain" class="wide-input" type="text" maxlength="200" placeholder="https://attach.tuuz.cc" /></label>
             <p class="section-hint">仅替换 AOSS 返回临时地址的协议与域名（如 https://image.tuuz.cc:433/file/... → https://attach.tuuz.cc/file/...），路径与签名查询参数不变；关闭后恢复 AOSS 原始域名。保存后立即生效，无需等缓存过期。</p>
             <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="attachDomainSaving">{{ attachDomainSaving ? '保存中…' : '保存附件域名配置' }}</button></div>
+          </form>
+          <form class="settings-form attach-link-form" @submit.prevent="saveAttachLinkSettings">
+            <label class="settings-row">
+              <span class="row-label">附件链接有效期（秒）</span>
+              <input v-model.number="attachLinkForm.temp_url_ttl" class="small-input" type="number" :min="attachLinkMin" :max="attachLinkMax" />
+            </label>
+            <p class="section-hint">同一附件在有效期内复用同一个签名地址（同一 md5 不重复生成），便于 CDN 长时间缓存；到期后下次访问自动重新签发。范围 {{ attachLinkMin }}~{{ attachLinkMax }} 秒（15 分钟~7 天），当前约 {{ attachLinkDays }} 天；修改只影响之后新签发/到期重签的链接。</p>
+            <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="attachLinkSaving">{{ attachLinkSaving ? '保存中…' : '保存附件链接有效期' }}</button></div>
           </form>
         </section>
 
@@ -310,7 +318,7 @@ import Modal from '@/components/common/Modal.vue'
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
 const menuGroups = [
-  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件域名' }] },
+  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件设置' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
 ]
@@ -364,6 +372,14 @@ const collectorForm = reactive({ enabled: true, token: '', token_configured: fal
 const collectorSaving = ref(false)
 const attachDomainForm = reactive({ enabled: true, domain: 'https://attach.tuuz.cc' })
 const attachDomainSaving = ref(false)
+const attachLinkMin = 900
+const attachLinkMax = 604800
+const attachLinkForm = reactive({ temp_url_ttl: 86400 })
+const attachLinkSaving = ref(false)
+const attachLinkDays = computed(() => {
+  const n = Number(attachLinkForm.temp_url_ttl) || 0
+  return n > 0 ? String(Number((n / 86400).toFixed(2))) : '—'
+})
 const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default' })
 const siteSaving = ref(false)
 const logoUploading = ref(false)
@@ -617,6 +633,22 @@ async function saveAttachDomainSettings() {
     toast('附件域名配置已保存', 'success')
   } catch (e) { handleError(e, '附件域名配置保存失败') } finally { attachDomainSaving.value = false }
 }
+async function loadAttachLinkSettings() {
+  try {
+    const data = await api.admin.attachLinkSettings()
+    attachLinkForm.temp_url_ttl = Number(data?.temp_url_ttl ?? 86400)
+  } catch (e) { handleError(e, '附件链接有效期配置加载失败') }
+}
+async function saveAttachLinkSettings() {
+  const ttl = Number(attachLinkForm.temp_url_ttl)
+  if (!Number.isInteger(ttl) || ttl < attachLinkMin || ttl > attachLinkMax) { toast('附件链接有效期需为 900 到 604800 秒', 'warning'); return }
+  attachLinkSaving.value = true
+  try {
+    const data = await api.admin.updateAttachLinkSettings({ temp_url_ttl: ttl })
+    attachLinkForm.temp_url_ttl = Number(data?.temp_url_ttl ?? ttl)
+    toast('附件链接有效期已保存', 'success')
+  } catch (e) { handleError(e, '附件链接有效期保存失败') } finally { attachLinkSaving.value = false }
+}
 async function loadForumLevels() {
   levelLoading.value = true
   try { const data = await api.admin.forumLevels(); forumLevels.value = (data?.list || []).map((row) => ({ ...row, view_scope: Number(row.view_scope) || 0, view_level: Number(row.view_level) || 1, post_level: Number(row.post_level) || 1, reply_level: Number(row.reply_level) || 1 })) } catch (e) { handleError(e, '等级门槛加载失败') } finally { levelLoading.value = false }
@@ -718,7 +750,7 @@ async function checkAdmin() {
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
   await loadUsers()
   if (authError.value) return
-  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadAttachDomainSettings(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
+  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadAttachDomainSettings(), loadAttachLinkSettings(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
   checking.value = false
 }
 function retry() { checkAdmin() }
@@ -796,6 +828,7 @@ onMounted(() => {
 .source-item { min-width: 0; }
 .source-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-form { display: flex; flex-direction: column; gap: 12px; }
+.attach-link-form { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--color-border-light); }
 .settings-row { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
 .row-label { font-weight: 600; color: var(--color-text); }
 .wide-input { width: 100%; max-width: 560px; height: 34px; border: 1px solid var(--color-border); border-radius: 4px; padding: 0 10px; background: #fff; box-sizing: border-box; outline: none; }
