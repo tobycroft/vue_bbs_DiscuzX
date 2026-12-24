@@ -1,5 +1,4 @@
-import request from './request'
-
+import request, { API_ORIGIN } from './request'
 import { toDateTimeString } from '@/utils/format'
 
 /**
@@ -127,8 +126,9 @@ const chat = {
   wsUrl: () => {
     const override = import.meta.env.VITE_WS_URL
     if (override) return override
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    return `${protocol}//${window.location.host}/ws`
+    const origin = new URL(API_ORIGIN)
+    const protocol = origin.protocol === 'https:' ? 'wss:' : 'ws:'
+    return `${protocol}//${origin.host}/ws`
   },
 }
 
