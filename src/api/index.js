@@ -152,6 +152,8 @@ const admin = {
   updateSiteSettings: (payload) => request.put('/admin/site-settings', payload),
   collectorSettings: () => request.get('/admin/collector-settings'),
   updateCollectorSettings: (payload) => request.put('/admin/collector-settings', payload),
+  attachDomainSettings: () => request.get('/admin/attach-domain-settings'),
+  updateAttachDomainSettings: (payload) => request.put('/admin/attach-domain-settings', payload),
   forumStatus: () => request.get('/admin/forum-status'),
   // 兼容旧调用：传 boolean 时只改论坛开关；传对象可同时改注册/登录开关。
   updateForumStatus: (payload) => request.put('/admin/forum-status', typeof payload === 'boolean' ? { closed: payload } : payload),

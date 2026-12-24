@@ -163,6 +163,19 @@
           </form>
         </section>
 
+        <section v-show="activePanel === 'attachDomain'" class="card settings-card">
+          <div class="settings-head"><h3>附件域名</h3><span class="settings-tip">覆盖 AOSS 临时地址的输出域名，改走 CDN；path 与签名参数保持不变。</span></div>
+          <form class="settings-form" @submit.prevent="saveAttachDomainSettings">
+            <div class="settings-row">
+              <span class="row-label">域名覆盖</span>
+              <label class="inline-check"><input v-model="attachDomainForm.enabled" type="checkbox" /> 启用 CDN 附件域名覆盖</label>
+            </div>
+            <label class="settings-row"><span class="row-label">附件域名</span><input v-model.trim="attachDomainForm.domain" class="wide-input" type="text" maxlength="200" placeholder="https://attach.tuuz.cc" /></label>
+            <p class="section-hint">仅替换 AOSS 返回临时地址的协议与域名（如 https://image.tuuz.cc:433/file/... → https://attach.tuuz.cc/file/...），路径与签名查询参数不变；关闭后恢复 AOSS 原始域名。保存后立即生效，无需等缓存过期。</p>
+            <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="attachDomainSaving">{{ attachDomainSaving ? '保存中…' : '保存附件域名配置' }}</button></div>
+          </form>
+        </section>
+
         <section v-show="activePanel === 'users'">
           <form class="card search-card" @submit.prevent="searchUsers">
             <input v-model.trim="searchQuery" class="search-input" type="search" placeholder="输入用户名或邮箱搜索用户" />
@@ -297,7 +310,7 @@ import Modal from '@/components/common/Modal.vue'
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
 const menuGroups = [
-  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }] },
+  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件域名' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
 ]
@@ -349,6 +362,8 @@ function selectAllSourceFids() {
 }
 const collectorForm = reactive({ enabled: true, token: '', token_configured: false, clear_token: false })
 const collectorSaving = ref(false)
+const attachDomainForm = reactive({ enabled: true, domain: 'https://attach.tuuz.cc' })
+const attachDomainSaving = ref(false)
 const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default' })
 const siteSaving = ref(false)
 const logoUploading = ref(false)
@@ -585,6 +600,23 @@ async function saveCollectorSettings() {
     toast('采集器配置已保存', 'success')
   } catch (e) { handleError(e, '采集器配置保存失败') } finally { collectorSaving.value = false }
 }
+async function loadAttachDomainSettings() {
+  try {
+    const data = await api.admin.attachDomainSettings()
+    attachDomainForm.enabled = data?.enabled !== false
+    attachDomainForm.domain = data?.domain || data?.default_domain || 'https://attach.tuuz.cc'
+  } catch (e) { handleError(e, '附件域名配置加载失败') }
+}
+async function saveAttachDomainSettings() {
+  if (attachDomainForm.enabled && !attachDomainForm.domain) { toast('请填写附件域名', 'warning'); return }
+  attachDomainSaving.value = true
+  try {
+    const data = await api.admin.updateAttachDomainSettings({ enabled: attachDomainForm.enabled, domain: attachDomainForm.domain })
+    attachDomainForm.enabled = data?.enabled !== false
+    attachDomainForm.domain = data?.domain || attachDomainForm.domain
+    toast('附件域名配置已保存', 'success')
+  } catch (e) { handleError(e, '附件域名配置保存失败') } finally { attachDomainSaving.value = false }
+}
 async function loadForumLevels() {
   levelLoading.value = true
   try { const data = await api.admin.forumLevels(); forumLevels.value = (data?.list || []).map((row) => ({ ...row, view_scope: Number(row.view_scope) || 0, view_level: Number(row.view_level) || 1, post_level: Number(row.post_level) || 1, reply_level: Number(row.reply_level) || 1 })) } catch (e) { handleError(e, '等级门槛加载失败') } finally { levelLoading.value = false }
@@ -686,7 +718,7 @@ async function checkAdmin() {
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
   await loadUsers()
   if (authError.value) return
-  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
+  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadAttachDomainSettings(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
   checking.value = false
 }
 function retry() { checkAdmin() }
