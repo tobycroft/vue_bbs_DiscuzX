@@ -35,6 +35,23 @@ html[data-color-mode='dark'] {
   --color-code-text: #ff8fa3;
   --color-warning-text: #ffb84d;
   --color-border-primary-soft: #2f4a6b;
+  /* WangEditor 自带样式在 :root 声明了浅色变量，这里用更高优先级覆盖 */
+  --w-e-textarea-bg-color: var(--color-bg-white);
+  --w-e-textarea-color: var(--color-text);
+  --w-e-textarea-border-color: var(--color-border);
+  --w-e-textarea-slight-border-color: var(--color-border-light);
+  --w-e-textarea-slight-color: var(--color-text-light);
+  --w-e-textarea-slight-bg-color: var(--color-surface-muted);
+  --w-e-textarea-selected-border-color: var(--color-primary);
+  --w-e-textarea-handler-bg-color: var(--color-primary);
+  --w-e-toolbar-color: var(--color-text-secondary);
+  --w-e-toolbar-bg-color: var(--color-surface-subtle);
+  --w-e-toolbar-active-color: var(--color-text);
+  --w-e-toolbar-active-bg-color: var(--color-surface-hover);
+  --w-e-toolbar-disabled-color: var(--color-text-light);
+  --w-e-toolbar-border-color: var(--color-border);
+  --w-e-modal-button-bg-color: var(--color-surface-muted);
+  --w-e-modal-button-border-color: var(--color-border);
 }
 
 html[data-color-mode='dark'] body {
@@ -102,6 +119,11 @@ html[data-color-mode='dark'] .sk::after {
 /* 选中态浅蓝底在暗色下加强一点可见度 */
 html[data-color-mode='dark'] .head-act-active {
   background: rgba(76, 141, 255, 0.18);
+}
+
+/* WangEditor 代码块去掉白色文字阴影，避免暗色下模糊发亮 */
+html[data-color-mode='dark'] .w-e-text-container [data-slate-editor] pre > code {
+  text-shadow: none;
 }
 
 /* 提示条 / 状态标签在暗色下的文字对比 */
