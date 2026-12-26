@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import ForumIndex from '@/views/ForumIndex.vue'
@@ -149,16 +149,16 @@ export function resolveLegacyTarget(pathname, search) {
   return ''
 }
 
-// hash 模式下若直接打开旧 Discuz 地址（无 #），在创建 router 前先替换为对应 hash 路由。
-if (typeof window !== 'undefined' && !window.location.hash) {
+// history 模式下若直接打开旧 Discuz 地址，在创建 router 前先替换为对应的前端路由。
+if (typeof window !== 'undefined') {
   const legacyTarget = resolveLegacyTarget(window.location.pathname, window.location.search)
   if (legacyTarget) {
-    window.history.replaceState(null, '', `/#${legacyTarget}`)
+    window.history.replaceState(null, '', legacyTarget)
   }
 }
 
 const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(),
   routes,
   scrollBehavior() {
     return { top: 0 }
