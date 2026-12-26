@@ -43,8 +43,6 @@ export const useSiteStore = defineStore('site', {
     siteFooter: '',
     // 全站默认界面风格：default=现行样式，classic=老版 Discuz 风格（后台可切换）
     siteTheme: 'default',
-    // 搜索引擎站点验证 meta 标签（后台可随时更换）
-    siteVerifyMeta: '',
     // 经典皮肤的版式：wide=满屏（默认），narrow=窄版 960px；按浏览器记忆
     widthMode: localStorage.getItem(WIDTH_KEY) === 'narrow' ? 'narrow' : 'wide',
     // 色彩模式：auto（默认，跟随系统）/ light（明亮）/ dark（暗黑）；按浏览器记忆
@@ -142,7 +140,6 @@ export const useSiteStore = defineStore('site', {
         if (site && typeof site.site_logo === 'string') this.siteLogo = site.site_logo
         if (site && typeof site.site_footer === 'string') this.siteFooter = site.site_footer
         if (site?.site_theme === 'classic' || site?.site_theme === 'default') this.siteTheme = site.site_theme
-        if (site && typeof site.site_verify_meta === 'string') this.siteVerifyMeta = site.site_verify_meta
         this.forumClosed = site?.forum_closed === '1' || site?.forum_closed === true
         const flagOn = (v) => v !== false && v !== '0' && v !== 'false'
         this.registrationEnabled = flagOn(site?.registration_enabled)
