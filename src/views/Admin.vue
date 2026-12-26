@@ -32,7 +32,7 @@
 
       <main class="admin-main">
         <section v-show="activePanel === 'site'" class="card settings-card">
-          <div class="settings-head"><h3>站点信息</h3><span class="settings-tip">站点名称、Logo 与页脚内容。</span></div>
+          <div class="settings-head"><h3>站点信息</h3><span class="settings-tip">站点名称、Logo、页脚内容与搜索引擎验证。</span></div>
           <form class="settings-form" @submit.prevent="saveSiteSettings">
             <label class="settings-row"><span class="row-label">站点名称</span><input v-model.trim="siteForm.site_name" class="wide-input" type="text" maxlength="60" /></label>
             <label class="settings-row">
@@ -55,6 +55,11 @@
             <label class="settings-row"><span class="row-label">Logo 地址</span><input v-model.trim="siteForm.site_logo" class="wide-input" type="text" maxlength="500" placeholder="也可直接填写外部图片地址；填写上传后的 Logo 时请留空" /></label>
             <div v-if="siteForm.site_logo_preview" class="site-logo-preview"><img :src="siteForm.site_logo_preview" alt="Logo 预览" @error="onLogoError" /></div>
             <label class="settings-row"><span class="row-label">Footer 内容</span><textarea v-model="siteForm.site_footer" class="footer-input" rows="5" maxlength="2000" placeholder="自定义页脚文字，支持换行；留空则不显示"></textarea></label>
+            <label class="settings-row">
+              <span class="row-label">搜索引擎验证</span>
+              <textarea v-model="siteForm.site_verify_meta" class="footer-input" rows="4" maxlength="2000" placeholder='粘贴搜索引擎提供的验证 meta 标签，每行一个，例如：&#10;&lt;meta name="google-site-verification" content="..." /&gt;'></textarea>
+            </label>
+            <p class="section-hint">支持 Google、Bing、百度等搜索引擎的 meta 验证标签，可直接粘贴完整标签（每行一个）；保存后立即写入首页 &lt;head&gt;，可随时更换或清空。请勿删除已通过验证的标签，否则验证可能失效。</p>
             <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="siteSaving">{{ siteSaving ? '保存中…' : '保存站点设置' }}</button></div>
           </form>
         </section>
@@ -380,7 +385,7 @@ const attachLinkDays = computed(() => {
   const n = Number(attachLinkForm.temp_url_ttl) || 0
   return n > 0 ? String(Number((n / 86400).toFixed(2))) : '—'
 })
-const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default' })
+const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default', site_verify_meta: '' })
 const siteSaving = ref(false)
 const logoUploading = ref(false)
 const forumClosed = ref(false)
@@ -496,13 +501,14 @@ async function loadSiteSettings() {
     siteForm.site_logo_preview = data?.site_logo || ''
     siteForm.site_footer = data?.site_footer || ''
     siteForm.site_theme = data?.site_theme === 'classic' ? 'classic' : 'default'
+    siteForm.site_verify_meta = data?.site_verify_meta || ''
   } catch (e) { toast('站点设置加载失败', 'error') }
 }
 async function saveSiteSettings() {
   if (!siteForm.site_name) { toast('请填写站点名称', 'warning'); return }
   siteSaving.value = true
   try {
-    const payload = { site_name: siteForm.site_name, site_logo: siteForm.site_logo_hash ? '' : siteForm.site_logo, site_logo_hash: siteForm.site_logo_hash, site_footer: siteForm.site_footer, site_theme: siteForm.site_theme }
+    const payload = { site_name: siteForm.site_name, site_logo: siteForm.site_logo_hash ? '' : siteForm.site_logo, site_logo_hash: siteForm.site_logo_hash, site_footer: siteForm.site_footer, site_theme: siteForm.site_theme, site_verify_meta: siteForm.site_verify_meta }
     const data = await api.admin.updateSiteSettings(payload)
     siteForm.site_name = data?.site_name || siteForm.site_name
     siteForm.site_logo_hash = data?.site_logo_hash || ''
@@ -510,6 +516,7 @@ async function saveSiteSettings() {
     siteForm.site_logo_preview = data?.site_logo || ''
     siteForm.site_footer = data?.site_footer || ''
     siteForm.site_theme = data?.site_theme === 'classic' ? 'classic' : 'default'
+    siteForm.site_verify_meta = data?.site_verify_meta || ''
     await siteStore.load(true)
     toast('站点设置已保存', 'success')
   } catch (e) { handleError(e, '站点设置保存失败') } finally { siteSaving.value = false }
