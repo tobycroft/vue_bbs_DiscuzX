@@ -211,9 +211,28 @@
             <span>公开帖子：{{ sitemapStatus.thread_count || 0 }}（{{ sitemapStatus.thread_pages || 0 }} 个分页）</span>
             <span>Redis：{{ sitemapStatus.redis_enabled ? '已启用' : '未启用（降级本地缓存）' }}</span>
           </div>
+          <div class="sitemap-links">
+            <div class="sitemap-link-row">
+              <span class="sitemap-link-label">Sitemap 索引</span>
+              <input class="sitemap-link-input" type="text" readonly :value="sitemapBase + '/sitemap.xml'" @focus="$event.target.select()" />
+              <button class="small-btn" type="button" @click="copyText(sitemapBase + '/sitemap.xml', 'Sitemap 链接')">复制</button>
+              <a class="small-btn sitemap-preview-link" :href="sitemapBase + '/sitemap.xml'" target="_blank" rel="noopener">预览</a>
+            </div>
+            <div class="sitemap-link-row">
+              <span class="sitemap-link-label">robots.txt</span>
+              <input class="sitemap-link-input" type="text" readonly :value="sitemapBase + '/robots.txt'" @focus="$event.target.select()" />
+              <button class="small-btn" type="button" @click="copyText(sitemapBase + '/robots.txt', 'robots.txt 链接')">复制</button>
+              <a class="small-btn sitemap-preview-link" :href="sitemapBase + '/robots.txt'" target="_blank" rel="noopener">预览</a>
+            </div>
+          </div>
           <p class="section-hint">
-            Sitemap 索引：<a :href="sitemapBase + '/sitemap.xml'" target="_blank" rel="noopener">{{ sitemapBase }}/sitemap.xml</a><br />
-            robots.txt：<a :href="sitemapBase + '/robots.txt'" target="_blank" rel="noopener">{{ sitemapBase }}/robots.txt</a>
+            把 Sitemap 索引链接提交到 Google Search Console / Bing Webmaster Tools 即可；点击「预览」可查看当前生成效果。
+            <template v-if="sitemapStatus.thread_pages > 0">
+              <br />分页预览：
+              <a :href="sitemapBase + '/sitemap-forums.xml'" target="_blank" rel="noopener">sitemap-forums.xml</a>
+              ·
+              <a :href="sitemapBase + '/sitemap-threads/1.xml'" target="_blank" rel="noopener">sitemap-threads/1.xml</a>
+            </template>
           </p>
         </section>
 
@@ -702,6 +721,27 @@ async function saveAttachLinkSettings() {
     toast('附件链接有效期已保存', 'success')
   } catch (e) { handleError(e, '附件链接有效期保存失败') } finally { attachLinkSaving.value = false }
 }
+async function copyText(text, label = '链接') {
+  if (!text) return
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text)
+    } else {
+      const el = document.createElement('textarea')
+      el.value = text
+      el.setAttribute('readonly', '')
+      el.style.position = 'fixed'
+      el.style.opacity = '0'
+      document.body.appendChild(el)
+      el.select()
+      document.execCommand('copy')
+      document.body.removeChild(el)
+    }
+    toast(`${label}已复制`, 'success')
+  } catch (e) {
+    toast('复制失败，请手动选中复制', 'error')
+  }
+}
 async function loadSitemapSettings() {
   try {
     const data = await api.admin.sitemapSettings()
@@ -924,6 +964,11 @@ onMounted(() => {
 .settings-actions { display: flex; justify-content: flex-start; }
 .sitemap-refresh-btn { margin-left: 10px; }
 .sitemap-status { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 8px; padding-top: 12px; border-top: 1px dashed var(--color-border-light); font-size: 12px; color: var(--color-text-secondary); }
+.sitemap-links { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 8px; padding-top: 12px; border-top: 1px dashed var(--color-border-light); }
+.sitemap-link-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sitemap-link-label { flex: 0 0 92px; font-size: 13px; font-weight: 600; color: var(--color-text); }
+.sitemap-link-input { flex: 1; min-width: 220px; max-width: 560px; height: 32px; border: 1px solid var(--color-border); border-radius: 4px; padding: 0 10px; background: var(--color-surface-subtle); color: var(--color-text-secondary); font-size: 12px; box-sizing: border-box; outline: none; }
+.sitemap-preview-link { display: inline-flex; align-items: center; padding: 5px 12px; text-decoration: none; }
 .forum-status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
 .status-open { color: var(--color-primary); }
 .status-closed { color: var(--color-danger); }
