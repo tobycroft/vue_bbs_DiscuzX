@@ -189,6 +189,34 @@
           </form>
         </section>
 
+        <section v-show="activePanel === 'sitemap'" class="card settings-card">
+          <div class="settings-head"><h3>Sitemap / robots</h3><span class="settings-tip">动态生成 sitemap 索引与分页子站点地图，数据写入 Redis 缓存，不占用 MySQL 实时查询。</span></div>
+          <form class="settings-form" @submit.prevent="saveSitemapSettings">
+            <label class="settings-row"><span class="row-label">站点地址</span><input v-model.trim="sitemapForm.base_url" class="wide-input" type="text" maxlength="200" placeholder="https://stb.tuuz.cc；留空则按请求域名自动生成" /></label>
+            <label class="settings-row">
+              <span class="row-label">缓存时长（秒）</span>
+              <input v-model.number="sitemapForm.cache_ttl" class="small-input" type="number" :min="sitemapMinTtl" :max="sitemapMaxTtl" />
+            </label>
+            <p class="section-hint">Sitemap 数据生成后写入 Redis，超过缓存时长后下次访问会自动重建；范围 {{ sitemapMinTtl }}~{{ sitemapMaxTtl }} 秒（默认 3600 秒）。保存设置不会立即重建缓存，可点击「立即更新 Sitemap」。</p>
+            <div class="settings-actions">
+              <button class="primary-btn" type="submit" :disabled="sitemapSaving">{{ sitemapSaving ? '保存中…' : '保存 Sitemap 设置' }}</button>
+              <button class="small-btn sitemap-refresh-btn" type="button" :disabled="sitemapRefreshing" @click="refreshSitemapNow">{{ sitemapRefreshing ? '生成中…' : '立即更新 Sitemap' }}</button>
+            </div>
+          </form>
+          <div class="sitemap-status">
+            <span>上次更新：{{ sitemapStatus.last_refresh_at ? formatTs(sitemapStatus.last_refresh_at) : '—' }}</span>
+            <span>状态：{{ sitemapStatus.last_refresh_at ? (sitemapStatus.last_refresh_ok ? '成功' : '失败') : '未生成' }}</span>
+            <span>缓存剩余：{{ sitemapStatus.expires_in > 0 ? sitemapStatus.expires_in + ' 秒' : '已过期/未生成' }}</span>
+            <span>公开版块：{{ sitemapStatus.forum_count || 0 }}</span>
+            <span>公开帖子：{{ sitemapStatus.thread_count || 0 }}（{{ sitemapStatus.thread_pages || 0 }} 个分页）</span>
+            <span>Redis：{{ sitemapStatus.redis_enabled ? '已启用' : '未启用（降级本地缓存）' }}</span>
+          </div>
+          <p class="section-hint">
+            Sitemap 索引：<a :href="sitemapBase + '/sitemap.xml'" target="_blank" rel="noopener">{{ sitemapBase }}/sitemap.xml</a><br />
+            robots.txt：<a :href="sitemapBase + '/robots.txt'" target="_blank" rel="noopener">{{ sitemapBase }}/robots.txt</a>
+          </p>
+        </section>
+
         <section v-show="activePanel === 'users'">
           <form class="card search-card" @submit.prevent="searchUsers">
             <input v-model.trim="searchQuery" class="search-input" type="search" placeholder="输入用户名或邮箱搜索用户" />
@@ -309,7 +337,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 import { useSiteStore } from '@/stores/site'
@@ -323,7 +351,7 @@ import Modal from '@/components/common/Modal.vue'
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
 const menuGroups = [
-  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件设置' }] },
+  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件设置' }, { key: 'sitemap', label: 'Sitemap 设置' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
 ]
@@ -384,6 +412,24 @@ const attachLinkSaving = ref(false)
 const attachLinkDays = computed(() => {
   const n = Number(attachLinkForm.temp_url_ttl) || 0
   return n > 0 ? String(Number((n / 86400).toFixed(2))) : '—'
+})
+const sitemapForm = reactive({ base_url: '', cache_ttl: 3600 })
+const sitemapMinTtl = 60
+const sitemapMaxTtl = 604800
+const sitemapSaving = ref(false)
+const sitemapRefreshing = ref(false)
+const sitemapStatus = reactive({
+  last_refresh_at: 0,
+  last_refresh_ok: false,
+  expires_in: 0,
+  forum_count: 0,
+  thread_count: 0,
+  thread_pages: 0,
+  redis_enabled: false,
+})
+const sitemapBase = computed(() => {
+  const raw = sitemapForm.base_url || (typeof window !== 'undefined' ? window.location.origin : '')
+  return raw.replace(/\/+$/, '')
 })
 const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default', site_verify_meta: '' })
 const siteSaving = ref(false)
@@ -656,6 +702,35 @@ async function saveAttachLinkSettings() {
     toast('附件链接有效期已保存', 'success')
   } catch (e) { handleError(e, '附件链接有效期保存失败') } finally { attachLinkSaving.value = false }
 }
+async function loadSitemapSettings() {
+  try {
+    const data = await api.admin.sitemapSettings()
+    sitemapForm.base_url = data?.base_url || ''
+    sitemapForm.cache_ttl = Number(data?.cache_ttl ?? 3600)
+  } catch (e) { handleError(e, 'Sitemap 设置加载失败') }
+}
+async function loadSitemapStatus() {
+  try { const data = await api.admin.sitemapStatus(); if (data) Object.assign(sitemapStatus, data) } catch { /* 状态拉取失败不打扰 */ }
+}
+async function saveSitemapSettings() {
+  const ttl = Number(sitemapForm.cache_ttl)
+  if (!Number.isInteger(ttl) || ttl < sitemapMinTtl || ttl > sitemapMaxTtl) { toast(`缓存时长需为 ${sitemapMinTtl} 到 ${sitemapMaxTtl} 秒`, 'warning'); return }
+  sitemapSaving.value = true
+  try {
+    const data = await api.admin.updateSitemapSettings({ base_url: sitemapForm.base_url, cache_ttl: ttl })
+    sitemapForm.base_url = data?.base_url || ''
+    sitemapForm.cache_ttl = Number(data?.cache_ttl ?? ttl)
+    toast('Sitemap 设置已保存', 'success')
+  } catch (e) { handleError(e, 'Sitemap 设置保存失败') } finally { sitemapSaving.value = false }
+}
+async function refreshSitemapNow() {
+  sitemapRefreshing.value = true
+  try {
+    const data = await api.admin.sitemapRefresh()
+    if (data) Object.assign(sitemapStatus, data)
+    toast('Sitemap 已立即更新', 'success')
+  } catch (e) { handleError(e, 'Sitemap 更新失败') } finally { sitemapRefreshing.value = false }
+}
 async function loadForumLevels() {
   levelLoading.value = true
   try { const data = await api.admin.forumLevels(); forumLevels.value = (data?.list || []).map((row) => ({ ...row, view_scope: Number(row.view_scope) || 0, view_level: Number(row.view_level) || 1, post_level: Number(row.post_level) || 1, reply_level: Number(row.reply_level) || 1 })) } catch (e) { handleError(e, '等级门槛加载失败') } finally { levelLoading.value = false }
@@ -757,7 +832,7 @@ async function checkAdmin() {
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
   await loadUsers()
   if (authError.value) return
-  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadAttachDomainSettings(), loadAttachLinkSettings(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
+  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadAttachDomainSettings(), loadAttachLinkSettings(), loadSitemapSettings(), loadSitemapStatus(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
   checking.value = false
 }
 function retry() { checkAdmin() }
@@ -780,6 +855,9 @@ async function adjustCredits(user) {
   busyUids[user.uid] = true
   try { const data = await api.admin.adjustCredits(user.uid, delta, form.remark); user.credits = Number(data?.credits ?? (Number(user.credits) || 0) + delta); form.delta = 0; form.remark = ''; toast('积分已调整', 'success') } catch (e) { handleError(e, '积分调整失败') } finally { busyUids[user.uid] = false }
 }
+watch(activePanel, (panel) => {
+  if (panel === 'sitemap') loadSitemapStatus()
+})
 let refreshTickCount = 0
 onMounted(() => {
   siteStore.load().catch(() => {})
@@ -844,6 +922,8 @@ onMounted(() => {
 .logo-file { max-width: 320px; font-size: 12px; }
 .site-logo-preview img { max-height: 60px; max-width: 240px; margin-top: 10px; }
 .settings-actions { display: flex; justify-content: flex-start; }
+.sitemap-refresh-btn { margin-left: 10px; }
+.sitemap-status { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 8px; padding-top: 12px; border-top: 1px dashed var(--color-border-light); font-size: 12px; color: var(--color-text-secondary); }
 .forum-status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
 .status-open { color: var(--color-primary); }
 .status-closed { color: var(--color-danger); }

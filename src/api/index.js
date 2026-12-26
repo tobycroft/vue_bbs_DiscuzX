@@ -156,6 +156,10 @@ const admin = {
   updateAttachDomainSettings: (payload) => request.put('/admin/attach-domain-settings', payload),
   attachLinkSettings: () => request.get('/admin/attach-link-settings'),
   updateAttachLinkSettings: (payload) => request.put('/admin/attach-link-settings', payload),
+  sitemapSettings: () => request.get('/admin/sitemap-settings'),
+  updateSitemapSettings: (payload) => request.put('/admin/sitemap-settings', payload),
+  sitemapStatus: () => request.get('/admin/sitemap-status'),
+  sitemapRefresh: () => request.post('/admin/sitemap-refresh', null, { timeout: 120000 }),
   forumStatus: () => request.get('/admin/forum-status'),
   // 兼容旧调用：传 boolean 时只改论坛开关；传对象可同时改注册/登录开关。
   updateForumStatus: (payload) => request.put('/admin/forum-status', typeof payload === 'boolean' ? { closed: payload } : payload),
