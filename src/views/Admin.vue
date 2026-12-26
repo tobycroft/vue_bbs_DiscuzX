@@ -59,7 +59,7 @@
               <span class="row-label">搜索引擎验证</span>
               <textarea v-model="siteForm.site_verify_meta" class="footer-input" rows="4" maxlength="2000" placeholder='粘贴搜索引擎提供的验证 meta 标签，每行一个，例如：&#10;&lt;meta name="google-site-verification" content="..." /&gt;'></textarea>
             </label>
-            <p class="section-hint">支持 Google、Bing、百度等搜索引擎的 meta 验证标签，可直接粘贴完整标签（每行一个）；保存后立即生效，可随时更换或清空。请勿删除已通过验证的标签，否则验证可能失效。</p>
+            <p class="section-hint">支持 Google、Bing、百度等搜索引擎的 meta 验证标签，可直接粘贴完整标签（每行一个）；保存后刷新前端页面即生效，可随时更换或清空。请勿删除已通过验证的标签，否则验证可能失效。</p>
             <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="siteSaving">{{ siteSaving ? '保存中…' : '保存站点设置' }}</button></div>
           </form>
         </section>

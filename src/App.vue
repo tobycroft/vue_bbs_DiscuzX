@@ -45,6 +45,26 @@ watch(() => siteStore.siteName, (name) => {
     document.title = `${route.meta.title} - ${name}`
   }
 })
+
+// 搜索引擎验证 meta：后台配置后写入 <head>，可随时更换或清空。
+function syncVerifyMetas(raw) {
+  document.head.querySelectorAll('meta[data-site-verify]').forEach((el) => el.remove())
+  const text = String(raw || '').trim()
+  if (!text) return
+  const tpl = document.createElement('template')
+  tpl.innerHTML = text
+  for (const meta of tpl.content.querySelectorAll('meta[name][content]')) {
+    const name = (meta.getAttribute('name') || '').trim()
+    const content = (meta.getAttribute('content') || '').trim()
+    if (!name || !content) continue
+    const el = document.createElement('meta')
+    el.setAttribute('name', name)
+    el.setAttribute('content', content)
+    el.setAttribute('data-site-verify', '1')
+    document.head.appendChild(el)
+  }
+}
+watch(() => siteStore.siteVerifyMeta, syncVerifyMetas, { immediate: true })
 </script>
 
 <template>
