@@ -42,10 +42,12 @@ watchEffect(() => {
   document.documentElement.style.colorScheme = siteStore.resolvedColorMode
 })
 
-// 站点名异步加载完成后，刷新当前页面标题（路由标题用站点名后缀）。
-watch(() => siteStore.siteName, (name) => {
+// 站点名/标题分隔符异步加载完成后，刷新当前页面标题（与 Spider 页 title 口径一致）。
+watch([() => siteStore.siteName, () => siteStore.siteTitleSeparator], ([name, sep]) => {
   if (route.meta?.title && name) {
-    document.title = `${route.meta.title} - ${name}`
+    const s = sep || '-'
+    const joiner = s === '_' || s === '·' ? s : ` ${s} `
+    document.title = `${route.meta.title}${joiner}${name}`
   }
 })
 
@@ -78,6 +80,32 @@ function syncSiteDescription(desc) {
   document.head.appendChild(el)
 }
 watch(() => siteStore.siteDescription, syncSiteDescription, { immediate: true })
+
+// 页面语言与关键词：后台「SEO 设置」同步更新 <html lang>、language 与 keywords meta。
+function syncSeoMetas({ language, keywords }) {
+  const lang = String(language || 'zh-CN').trim() || 'zh-CN'
+  document.documentElement.setAttribute('lang', lang)
+  for (const [attr, value] of [['name', 'language'], ['http-equiv', 'content-language']]) {
+    let el = document.head.querySelector(`meta[${attr}="${value}"]`)
+    if (!el) {
+      el = document.createElement('meta')
+      el.setAttribute(attr, value)
+      document.head.appendChild(el)
+    }
+    el.setAttribute('content', lang)
+  }
+  document.head.querySelectorAll('meta[data-site-keywords]').forEach((el) => el.remove())
+  const kw = String(keywords || '').trim()
+  if (kw) {
+    const el = document.createElement('meta')
+    el.setAttribute('name', 'keywords')
+    el.setAttribute('content', kw)
+    el.setAttribute('data-site-keywords', '1')
+    document.head.appendChild(el)
+  }
+}
+watch([() => siteStore.siteLanguage, () => siteStore.siteKeywords],
+  ([language, keywords]) => syncSeoMetas({ language, keywords }), { immediate: true })
 </script>
 
 <template>

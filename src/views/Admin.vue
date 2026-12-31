@@ -69,6 +69,36 @@
           </form>
         </section>
 
+        <section v-show="activePanel === 'seo'" class="card settings-card">
+          <div class="settings-head"><h3>SEO 设置</h3><span class="settings-tip">规范域名、页面语言、关键词、标题与描述补全、ICP 备案、robots 附加规则与 Spider 输出上限。</span></div>
+          <form class="settings-form" @submit.prevent="saveSeoSettings">
+            <label class="settings-row"><span class="row-label">站点规范地址</span><input v-model.trim="seoForm.site_url" class="wide-input" type="text" maxlength="200" placeholder="https://stboy.tuuz.fun；留空则按访问域名生成 canonical 与站内链接" /></label>
+            <p class="section-hint">用于 Spider 页面 canonical、站内链接与页脚链接；demo 与正式站共用时建议填正式域名，避免搜索引擎判定重复内容。仅接受 http(s) 域名，不含路径。</p>
+            <label class="settings-row"><span class="row-label">页面语言</span><input v-model.trim="seoForm.site_language" class="small-input" type="text" maxlength="20" placeholder="zh-CN" /></label>
+            <p class="section-hint">同步写入 &lt;html lang&gt;、language 与 content-language；留空默认 zh-CN，支持 en-US 等 BCP 47 标签。</p>
+            <label class="settings-row"><span class="row-label">站点关键词</span><input v-model.trim="seoForm.site_keywords" class="wide-input" type="text" maxlength="300" placeholder="逗号分隔的关键词；留空则不输出 keywords meta" /></label>
+            <label class="settings-row">
+              <span class="row-label">标题分隔符</span>
+              <select v-model="seoForm.seo_title_separator" class="small-input">
+                <option value="-">-（短横线）</option>
+                <option value="|">|（竖线）</option>
+                <option value="·">·（中点）</option>
+                <option value="_">_（下划线）</option>
+                <option value="—">—（破折号）</option>
+              </select>
+            </label>
+            <p class="section-hint">版块页、帖子页与 404 页标题后缀连接符，Spider 与 SPA 前端保持一致。</p>
+            <label class="settings-row"><span class="row-label">描述补充文案</span><textarea v-model.trim="seoForm.seo_description_supplement" class="footer-input" rows="3" maxlength="300" placeholder="留空使用默认文案"></textarea></label>
+            <p class="section-hint">当页面 meta description 不足 70 字符时自动补足；建议 60~120 字，配合「站点信息」里的站点描述使用。</p>
+            <label class="settings-row"><span class="row-label">ICP 备案号</span><input v-model.trim="seoForm.site_icp" class="wide-input" type="text" maxlength="100" placeholder="例如：京ICP备12345678号；留空则不显示" /></label>
+            <label class="settings-row"><span class="row-label">robots.txt 附加规则</span><textarea v-model.trim="seoForm.robots_extra" class="footer-input" rows="5" maxlength="2000" placeholder="每行一条，例如：Disallow: /tmp/&#10;追加在内置规则之后，不支持覆盖 Sitemap 声明"></textarea></label>
+            <label class="settings-row"><span class="row-label">版块页主题数</span><input v-model.number="seoForm.spider_forum_topics_limit" class="small-input" type="number" min="10" max="100" /></label>
+            <label class="settings-row"><span class="row-label">帖子页楼层数</span><input v-model.number="seoForm.spider_thread_posts_limit" class="small-input" type="number" min="10" max="2000" /></label>
+            <p class="section-hint">控制搜索引擎 simple HTML 每页输出条数（10~100 / 10~2000）；调小可减少页面体积与回源开销，保存后即时生效。</p>
+            <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="seoSaving">{{ seoSaving ? '保存中…' : '保存 SEO 设置' }}</button></div>
+          </form>
+        </section>
+
         <section v-show="activePanel === 'status'" class="card settings-card">
           <div class="settings-head"><h3>论坛开关</h3><span class="settings-tip">仅超级管理员可切换。</span></div>
           <div class="forum-status-row">
@@ -375,7 +405,7 @@ import Modal from '@/components/common/Modal.vue'
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
 const menuGroups = [
-  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件设置' }, { key: 'sitemap', label: 'Sitemap 设置' }] },
+  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'seo', label: 'SEO 设置' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件设置' }, { key: 'sitemap', label: 'Sitemap 设置' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
 ]
@@ -457,6 +487,19 @@ const sitemapBase = computed(() => {
 })
 const siteForm = reactive({ site_name: '', site_description: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default', site_verify_meta: '' })
 const siteSaving = ref(false)
+// SEO 专项设置：规范域名、语言、关键词、标题分隔符、描述补充、ICP、robots 与 Spider 输出上限
+const seoForm = reactive({
+  site_url: '',
+  site_language: 'zh-CN',
+  site_keywords: '',
+  seo_title_separator: '-',
+  seo_description_supplement: '',
+  site_icp: '',
+  robots_extra: '',
+  spider_forum_topics_limit: 100,
+  spider_thread_posts_limit: 2000,
+})
+const seoSaving = ref(false)
 const logoUploading = ref(false)
 const forumClosed = ref(false)
 const forumStatusSaving = ref(false)
@@ -592,6 +635,45 @@ async function saveSiteSettings() {
     await siteStore.load(true)
     toast('站点设置已保存', 'success')
   } catch (e) { handleError(e, '站点设置保存失败') } finally { siteSaving.value = false }
+}
+function applySeoForm(data) {
+  seoForm.site_url = data?.site_url || ''
+  seoForm.site_language = data?.site_language || 'zh-CN'
+  seoForm.site_keywords = data?.site_keywords || ''
+  seoForm.seo_title_separator = data?.seo_title_separator || '-'
+  seoForm.seo_description_supplement = data?.seo_description_supplement || ''
+  seoForm.site_icp = data?.site_icp || ''
+  seoForm.robots_extra = data?.robots_extra || ''
+  seoForm.spider_forum_topics_limit = Number(data?.spider_forum_topics_limit ?? 100)
+  seoForm.spider_thread_posts_limit = Number(data?.spider_thread_posts_limit ?? 2000)
+}
+async function loadSeoSettings() {
+  try {
+    applySeoForm(await api.admin.seoSettings())
+  } catch (e) { toast('SEO 设置加载失败', 'error') }
+}
+async function saveSeoSettings() {
+  const forumLimit = Number(seoForm.spider_forum_topics_limit)
+  const threadLimit = Number(seoForm.spider_thread_posts_limit)
+  if (!Number.isInteger(forumLimit) || forumLimit < 10 || forumLimit > 100) { toast('版块页主题数需为 10 到 100', 'warning'); return }
+  if (!Number.isInteger(threadLimit) || threadLimit < 10 || threadLimit > 2000) { toast('帖子页楼层数需为 10 到 2000', 'warning'); return }
+  seoSaving.value = true
+  try {
+    const payload = {
+      site_url: seoForm.site_url,
+      site_language: seoForm.site_language,
+      site_keywords: seoForm.site_keywords,
+      seo_title_separator: seoForm.seo_title_separator,
+      seo_description_supplement: seoForm.seo_description_supplement,
+      site_icp: seoForm.site_icp,
+      robots_extra: seoForm.robots_extra,
+      spider_forum_topics_limit: forumLimit,
+      spider_thread_posts_limit: threadLimit,
+    }
+    applySeoForm(await api.admin.updateSeoSettings(payload))
+    await siteStore.load(true)
+    toast('SEO 设置已保存', 'success')
+  } catch (e) { handleError(e, 'SEO 设置保存失败') } finally { seoSaving.value = false }
 }
 async function loadForumStatus() {
   try {
@@ -879,7 +961,7 @@ async function checkAdmin() {
   if (!userStore.isLogin) { authError.value = '请先登录管理员账号后再访问管理后台。'; checking.value = false; return }
   await loadUsers()
   if (authError.value) return
-  await Promise.all([loadSiteSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadAttachDomainSettings(), loadAttachLinkSettings(), loadSitemapSettings(), loadSitemapStatus(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
+  await Promise.all([loadSiteSettings(), loadSeoSettings(), loadForumStatus(), loadForumLevels(), loadDashboardSettings(), loadUserCacheSettings(), loadCollectorSettings(), loadAttachDomainSettings(), loadAttachLinkSettings(), loadSitemapSettings(), loadSitemapStatus(), loadForumTree(), loadLoginRecords(), loadDashboardRefreshStatus()])
   checking.value = false
 }
 function retry() { checkAdmin() }

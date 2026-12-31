@@ -27,6 +27,13 @@ const displayOptions = [
         >{{ item.label }}</button>
       </div>
       <div v-if="siteStore.siteFooter" class="copyright">{{ siteStore.siteFooter }}</div>
+      <a
+        v-if="siteStore.siteIcp"
+        class="icp-link"
+        href="https://beian.miit.gov.cn/"
+        target="_blank"
+        rel="nofollow noopener"
+      >{{ siteStore.siteIcp }}</a>
       <div class="perf-info">
         处理时间 {{ fixed(pagePerf.processTime) }} 秒 · SQL 执行 {{ fixed(pagePerf.sqlTime) }} 秒
       </div>
@@ -88,6 +95,16 @@ const displayOptions = [
 .copyright {
   white-space: pre-line;
   line-height: 1.8;
+}
+
+.icp-link {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.icp-link:hover {
+  text-decoration: underline;
 }
 
 .perf-info {

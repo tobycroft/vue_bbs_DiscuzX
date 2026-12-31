@@ -83,6 +83,12 @@ export const useSiteStore = defineStore('site', {
     siteName: 'DiscuzX 社区',
     // 站点 SEO 描述（后台可配置），同步写入 SPA 与 Spider simple HTML 的 meta description
     siteDescription: DEFAULT_SITE_DESCRIPTION,
+    // SEO 专项设置（后台「SEO 设置」面板）：规范地址、语言、关键词、标题分隔符与 ICP 备案号
+    siteUrl: '',
+    siteLanguage: 'zh-CN',
+    siteKeywords: '',
+    siteTitleSeparator: '-',
+    siteIcp: '',
     siteLogo: '',
     siteFooter: '',
     // 全站默认界面风格：default=现行样式，classic=老版 Discuz 风格（后台可切换）
@@ -212,6 +218,11 @@ export const useSiteStore = defineStore('site', {
         this.stats = stats
         if (site?.site_name) this.siteName = site.site_name
         if (site?.site_description) this.siteDescription = site.site_description
+        if (typeof site?.site_url === 'string') this.siteUrl = site.site_url
+        if (site?.site_language) this.siteLanguage = site.site_language
+        if (typeof site?.site_keywords === 'string') this.siteKeywords = site.site_keywords
+        if (site?.seo_title_separator) this.siteTitleSeparator = site.seo_title_separator
+        if (typeof site?.site_icp === 'string') this.siteIcp = site.site_icp
         if (site && typeof site.site_logo === 'string') this.siteLogo = site.site_logo
         if (site && typeof site.site_footer === 'string') this.siteFooter = site.site_footer
         if (site?.site_theme === 'classic' || site?.site_theme === 'default') this.siteTheme = site.site_theme
