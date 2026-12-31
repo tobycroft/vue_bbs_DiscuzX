@@ -8,7 +8,7 @@ import Toast from './components/common/Toast.vue'
 import Lightbox from './components/common/Lightbox.vue'
 import { registerLightbox } from './components/common/useLightbox'
 import { useUserStore } from './stores/user'
-import { useSiteStore } from './stores/site'
+import { useSiteStore, normalizeSeoDescription } from './stores/site'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
@@ -74,7 +74,7 @@ function syncSiteDescription(desc) {
   document.head.querySelectorAll('meta[name="description"]').forEach((el) => el.remove())
   const el = document.createElement('meta')
   el.setAttribute('name', 'description')
-  el.setAttribute('content', String(desc || '').trim() || '一个专注于分享与交流的论坛社区')
+  el.setAttribute('content', normalizeSeoDescription(desc))
   document.head.appendChild(el)
 }
 watch(() => siteStore.siteDescription, syncSiteDescription, { immediate: true })

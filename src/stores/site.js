@@ -59,6 +59,21 @@ export function applyInitialColorMode() {
 }
 
 /** 站点公共数据：版块树、统计、在线会员（首页/导航共用） */
+// 与后端 SystemParamModel.DefaultSiteDescription 保持一致，避免 Bing 报 Meta Description 过短。
+export const DEFAULT_SITE_DESCRIPTION = '一个专注于分享与交流的论坛社区，汇集版块讨论、主题发帖、经验分享与问答互动，欢迎浏览热门内容并参与交流，一起发现有价值的信息与观点，共建活跃友好的讨论氛围。'
+const SEO_DESCRIPTION_SUPPLEMENT = '提供版块讨论、主题发帖、经验分享与问答互动，欢迎浏览热门内容并参与交流，一起发现有价值的信息与观点，共建活跃友好的讨论氛围，欢迎分享你的见解与实践经验。'
+
+// 归一 SPA 的 meta description 到 70-120 字符，后台填短句时自动补足，超长时截断。
+export function normalizeSeoDescription(raw) {
+  let desc = String(raw || '').replace(/\s+/g, ' ').trim() || DEFAULT_SITE_DESCRIPTION
+  if (desc.length > 120) desc = desc.slice(0, 120).replace(/[\s\-，,、。;；：:]+$/, '')
+  while (desc.length < 70) {
+    const remain = Math.min(70 - desc.length, SEO_DESCRIPTION_SUPPLEMENT.length)
+    desc += (desc ? ' ' : '') + SEO_DESCRIPTION_SUPPLEMENT.slice(0, remain)
+  }
+  return desc
+}
+
 export const useSiteStore = defineStore('site', {
   state: () => ({
     forumTree: [], // [{ id, name, forums: [...] }]
@@ -67,7 +82,7 @@ export const useSiteStore = defineStore('site', {
     stats: null, // { threads, posts, members, todayPosts, hotTopics, online, announcements }
     siteName: 'DiscuzX 社区',
     // 站点 SEO 描述（后台可配置），同步写入 SPA 与 Spider simple HTML 的 meta description
-    siteDescription: '一个专注于分享与交流的论坛社区',
+    siteDescription: DEFAULT_SITE_DESCRIPTION,
     siteLogo: '',
     siteFooter: '',
     // 全站默认界面风格：default=现行样式，classic=老版 Discuz 风格（后台可切换）
