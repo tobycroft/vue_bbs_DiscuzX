@@ -6,11 +6,15 @@ import { useSiteStore } from '@/stores/site'
 import { useUserStore } from '@/stores/user'
 import { useToast } from '@/components/common/useToast'
 import { dateTime, stripHtml } from '@/utils/format'
+import { sanitizeHtml } from '@/utils/sanitize'
 import LikeButton from '@/components/common/LikeButton.vue'
 import Modal from '@/components/common/Modal.vue'
 import ReportDialog from '@/components/common/ReportDialog.vue'
 import RichEditor from '@/components/common/RichEditor.vue'
 import Loading from '@/components/common/Loading.vue'
+
+// 展示层统一用 DOMPurify 净化，与后端白名单净化形成双重防护。
+const safeHtml = (html) => sanitizeHtml(html)
 
 const route = useRoute()
 const siteStore = useSiteStore()
@@ -457,7 +461,7 @@ load()
             <a href="#" class="post-anchor">#{{ post.floor }}</a>
           </div>
           <div v-if="post.hidden" class="post-content post-hidden">此帖仅作者可见</div>
-          <div v-else class="post-content" v-html="post.contentHtml"></div>
+          <div v-else class="post-content" v-html="safeHtml(post.contentHtml)"></div>
 
           <div v-if="post.comments?.length" class="comments-box">
             <div class="comments-title">全部点评 ({{ post.comments.length }})</div>

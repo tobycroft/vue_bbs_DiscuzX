@@ -185,6 +185,20 @@
           </form>
         </section>
 
+        <section v-show="activePanel === 'rateLimit'" class="card settings-card">
+          <div class="settings-head"><h3>访问限流</h3><span class="settings-tip">按客户端 IP 与登录账号分别限制每分钟请求数，超出后返回 429。</span></div>
+          <form class="settings-form" @submit.prevent="saveRateLimitSettings">
+            <div class="settings-row">
+              <span class="row-label">限流开关</span>
+              <label class="inline-check"><input v-model="rateLimitForm.enabled" type="checkbox" /> 启用全局限流</label>
+            </div>
+            <label class="settings-row"><span class="row-label">单 IP 每分钟上限</span><input v-model.number="rateLimitForm.ip_per_minute" class="small-input" type="number" min="0" max="100000" /></label>
+            <label class="settings-row"><span class="row-label">单账号每分钟上限</span><input v-model.number="rateLimitForm.uid_per_minute" class="small-input" type="number" min="0" max="100000" /></label>
+            <div class="settings-actions"><button class="primary-btn" type="submit" :disabled="rateLimitSaving">{{ rateLimitSaving ? '保存中…' : '保存限流设置' }}</button></div>
+            <p class="section-hint">设为 0 表示该项不限制；默认 IP 600 次/分、单账号不限。白名单 IP 不受限流影响（由服务端 SECURE_WHITELIST_IPS 配置）：{{ (rateLimitInfo.whitelist_ips || []).join('、') || '未配置' }}。单请求体上限 {{ Math.round((rateLimitInfo.max_body_bytes || 4194304) / 1024 / 1024) }} MB。</p>
+          </form>
+        </section>
+
         <section v-show="activePanel === 'collector'" class="card settings-card">
           <div class="settings-head"><h3>采集器配置</h3><span class="settings-tip">控制采集器写入接口；可查看当前令牌，修改后请同步采集端。</span></div>
           <form class="settings-form" @submit.prevent="saveCollectorSettings">
@@ -442,7 +456,7 @@ import Modal from '@/components/common/Modal.vue'
 const pageSize = 30
 const globalRoles = [{ role: 'super_moderator', label: '超级版主' }, { role: 'admin', label: '管理员', superAdminOnly: true }]
 const menuGroups = [
-  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'seo', label: 'SEO 设置' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件设置' }, { key: 'sitemap', label: 'Sitemap 设置' }] },
+  { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'seo', label: 'SEO 设置' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'rateLimit', label: '限流设置' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件设置' }, { key: 'sitemap', label: 'Sitemap 设置' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
   { title: '站长反馈', items: [{ key: 'guestbook', label: '反馈列表', superAdminOnly: true }] },
@@ -488,6 +502,9 @@ const settingsSaving = ref(false)
 // 用户信息缓存设置
 const userCacheForm = reactive({ user_cache_ttl: 300 })
 const userCacheSaving = ref(false)
+const rateLimitForm = reactive({ enabled: true, ip_per_minute: 600, uid_per_minute: 0 })
+const rateLimitInfo = reactive({ whitelist_ips: [], max_body_bytes: 4194304 })
+const rateLimitSaving = ref(false)
 // 看板刷新状态：后台定时写入 Redis；这里展示上次刷新、距下次刷新倒计时，并支持手动立即刷新。
 const dashboardRefresh = reactive({ interval: 60, last_refresh_at: 0, last_refresh_ok: false, next_refresh_in: 0 })
 const refreshBusy = ref(false)
@@ -802,6 +819,38 @@ async function clearUserCache() {
     toast('用户缓存已清空，下次访问将回源 MySQL', 'success')
   } catch (e) { handleError(e, '清空用户缓存失败') } finally { userCacheSaving.value = false }
 }
+async function loadRateLimitSettings() {
+  try {
+    const data = await api.admin.rateLimitSettings()
+    rateLimitForm.enabled = data?.enabled !== false
+    rateLimitForm.ip_per_minute = Number(data?.ip_per_minute ?? 600)
+    rateLimitForm.uid_per_minute = Number(data?.uid_per_minute ?? 0)
+    rateLimitInfo.whitelist_ips = data?.whitelist_ips || []
+    rateLimitInfo.max_body_bytes = Number(data?.max_body_bytes || 4194304)
+  } catch (e) { handleError(e, '限流配置加载失败') }
+}
+async function saveRateLimitSettings() {
+  rateLimitSaving.value = true
+  try {
+    const ip = Number(rateLimitForm.ip_per_minute)
+    const uid = Number(rateLimitForm.uid_per_minute)
+    if (!Number.isInteger(ip) || ip < 0 || ip > 100000 || !Number.isInteger(uid) || uid < 0 || uid > 100000) {
+      toast('限流上限需为 0 到 100000 的整数', 'warning')
+      return
+    }
+    const data = await api.admin.updateRateLimitSettings({
+      enabled: rateLimitForm.enabled,
+      ip_per_minute: ip,
+      uid_per_minute: uid,
+    })
+    rateLimitForm.enabled = data?.enabled !== false
+    rateLimitForm.ip_per_minute = Number(data?.ip_per_minute ?? ip)
+    rateLimitForm.uid_per_minute = Number(data?.uid_per_minute ?? uid)
+    rateLimitInfo.whitelist_ips = data?.whitelist_ips || []
+    rateLimitInfo.max_body_bytes = Number(data?.max_body_bytes || 4194304)
+    toast('限流设置已保存', 'success')
+  } catch (e) { handleError(e, '限流配置保存失败') } finally { rateLimitSaving.value = false }
+}
 async function loadCollectorSettings() {
   try {
     const data = await api.admin.collectorSettings()
@@ -1081,6 +1130,7 @@ async function deleteSelectedGuestbook() {
 }
 
 watch(activePanel, (panel) => {
+  if (panel === 'rateLimit') loadRateLimitSettings()
   if (panel === 'sitemap') loadSitemapStatus()
   if (panel === 'guestbook') {
     guestbookPage.value = 1

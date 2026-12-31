@@ -6,6 +6,7 @@ import { useSiteStore } from '@/stores/site'
 import { useUserStore } from '@/stores/user'
 import { useToast } from '@/components/common/useToast'
 import { relativeTime } from '@/utils/format'
+import { sanitizeHtml } from '@/utils/sanitize'
 import { THREAD_ICON_OPTIONS } from '@/utils/threadIcons'
 import Loading from '@/components/common/Loading.vue'
 import ThreadIcon from '@/components/forum/ThreadIcon.vue'
@@ -302,7 +303,7 @@ Promise.all([loadForum(), reload()]).then(() => markForumReadOnce(fid.value))
           <span v-else class="btn-post disabled">发布新帖</span>
         </div>
       </div>
-      <div v-if="forum.rules" class="forum-rules" v-html="forum.rules"></div>
+      <div v-if="forum.rules" class="forum-rules" v-html="sanitizeHtml(forum.rules)"></div>
     </div>
 
     <div v-if="forum.subForums?.length" class="card sub-forum-box">
