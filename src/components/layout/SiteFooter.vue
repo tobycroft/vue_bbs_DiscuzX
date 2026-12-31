@@ -35,6 +35,7 @@ const displayOptions = [
         rel="nofollow noopener"
       >{{ siteStore.siteIcp }}</a>
       <div class="perf-info">
+        <RouterLink class="guestbook-link" to="/guestbook">站长留言板</RouterLink> ·
         处理时间 {{ fixed(pagePerf.processTime) }} 秒 · SQL 执行 {{ fixed(pagePerf.sqlTime) }} 秒
       </div>
     </div>
@@ -114,6 +115,14 @@ const displayOptions = [
   color: var(--color-text-light);
   font-size: 11px;
   white-space: nowrap;
+}
+
+.guestbook-link {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.guestbook-link:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 720px) {

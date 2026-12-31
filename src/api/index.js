@@ -13,6 +13,12 @@ const auth = {
   logout: () => request.post('/auth/logout'),
 }
 
+const guestbook = {
+  // 站长留言板：复用 AOSS V3 逐帧单字符 GIF 验证码
+  captcha: () => request.get('/auth/captcha'),
+  submit: (payload) => request.post('/guestbook/message', payload),
+}
+
 const forum = {
   tree: () => request.get('/forum/tree'),
   stats: () => request.get('/forum/stats'),
@@ -172,6 +178,10 @@ const admin = {
   updateForumTree: (list) => request.put('/admin/forum-tree', { list }),
   createForum: (payload) => request.post('/admin/forums', payload),
   deleteForum: (fid) => request.delete(`/admin/forums/${fid}`),
+  // 站长反馈列表（仅超级管理员）
+  guestbookMessages: (params) => request.get('/admin/guestbook/messages', { params }),
+  guestbookMarkRead: () => request.put('/admin/guestbook/read'),
+  guestbookDelete: (ids) => request.delete('/admin/guestbook/messages', { data: { ids } }),
 }
 
 const upload = {
@@ -471,4 +481,4 @@ const view = {
   },
 }
 
-export default { auth, forum, thread, user, interact, moderation, chat, admin, upload, search, view }
+export default { auth, guestbook, forum, thread, user, interact, moderation, chat, admin, upload, search, view }

@@ -19,14 +19,15 @@
       <aside class="card admin-sidebar">
         <div v-for="group in menuGroups" :key="group.title" class="side-group">
           <div class="side-title">{{ group.title }}</div>
-          <button
-            v-for="item in group.items"
-            :key="item.key"
-            type="button"
-            class="side-item"
-            :class="{ active: activePanel === item.key }"
-            @click="activePanel = item.key"
-          >{{ item.label }}</button>
+          <template v-for="item in group.items" :key="item.key">
+            <button
+              v-if="!item.superAdminOnly || userStore.isSuperAdmin"
+              type="button"
+              class="side-item"
+              :class="{ active: activePanel === item.key }"
+              @click="activePanel = item.key"
+            >{{ item.label }}</button>
+          </template>
         </div>
       </aside>
 
@@ -305,6 +306,42 @@
           <div v-if="!loginRecords.length" class="section-hint">暂无登录记录</div>
         </section>
 
+        <section v-show="activePanel === 'guestbook'" class="card settings-card">
+          <div class="settings-head"><h3>反馈列表</h3><span class="settings-tip">仅超级管理员可见；打开即已读，支持关键词搜索与批量删除。</span></div>
+          <form class="search-card" @submit.prevent="searchGuestbook">
+            <input v-model.trim="guestbookQuery" class="search-input" type="search" placeholder="搜索联系方式、留言内容或 IP" />
+            <button class="primary-btn" type="submit" :disabled="guestbookLoading">搜索</button>
+          </form>
+          <div class="guestbook-toolbar">
+            <label class="inline-check"><input type="checkbox" :checked="guestbookAllSelected" @change="toggleGuestbookAll" /> 全选本页</label>
+            <span class="section-hint">已选 {{ guestbookSelected.length }} 条</span>
+            <button class="small-btn danger" type="button" :disabled="!guestbookSelected.length || guestbookDeleting" @click="deleteSelectedGuestbook">
+              {{ guestbookDeleting ? '删除中…' : '批量删除' }}
+            </button>
+          </div>
+          <Loading v-if="guestbookLoading && !guestbookList.length" />
+          <EmptyState v-else-if="!guestbookList.length" text="暂无留言反馈" />
+          <div v-else class="feedback-list">
+            <div v-for="row in guestbookList" :key="row.id" class="feedback-row">
+              <input v-model="guestbookSelected" type="checkbox" :value="row.id" />
+              <div class="feedback-body">
+                <div class="feedback-meta">
+                  <span class="feedback-contact">{{ row.contact || '未留联系方式' }}</span>
+                  <span class="user-meta">IP {{ row.ip || '—' }}</span>
+                  <span class="user-meta">{{ formatDate(row.dateline) }}</span>
+                  <span v-if="!row.is_read" class="feedback-unread">未读</span>
+                </div>
+                <div class="feedback-content">{{ row.content }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="user-pager">
+            <button class="plain-btn" type="button" :disabled="guestbookLoading || guestbookPage <= 1" @click="goGuestbookPage(guestbookPage - 1)">上一页</button>
+            <span class="pager-info">{{ guestbookTotal ? `第 ${guestbookPage} / ${guestbookPageCount} 页，共 ${guestbookTotal} 条` : '暂无留言' }}</span>
+            <button class="plain-btn" type="button" :disabled="guestbookLoading || guestbookPage >= guestbookPageCount" @click="goGuestbookPage(guestbookPage + 1)">下一页</button>
+          </div>
+        </section>
+
         <section v-show="activePanel === 'tree'" class="card settings-card">
           <div class="settings-head"><h3>板块层级</h3><span class="settings-tip">拖动行到目标板块下即可挂载；点击“独立”取消挂载。子板块默认收起。</span></div>
           <div class="settings-actions tree-toolbar">
@@ -408,6 +445,7 @@ const menuGroups = [
   { title: '概览设置', items: [{ key: 'site', label: '站点信息' }, { key: 'seo', label: 'SEO 设置' }, { key: 'status', label: '论坛开关' }, { key: 'dashboard', label: '看板设置' }, { key: 'userCache', label: '用户信息缓存' }, { key: 'collector', label: '采集器配置' }, { key: 'attachDomain', label: '附件设置' }, { key: 'sitemap', label: 'Sitemap 设置' }] },
   { title: '用户管理', items: [{ key: 'users', label: '用户列表与权限' }, { key: 'login', label: '登录记录' }] },
   { title: '论坛板块管理', items: [{ key: 'tree', label: '板块层级' }, { key: 'levels', label: '等级门槛' }] },
+  { title: '站长反馈', items: [{ key: 'guestbook', label: '反馈列表', superAdminOnly: true }] },
 ]
 const siteStore = useSiteStore()
 const userStore = useUserStore()
@@ -422,6 +460,17 @@ const listLoading = ref(false)
 const currentPage = ref(1)
 const pageCount = ref(1)
 const totalUsers = ref(0)
+const guestbookList = ref([])
+const guestbookQuery = ref('')
+const guestbookLoading = ref(false)
+const guestbookDeleting = ref(false)
+const guestbookPage = ref(1)
+const guestbookPageCount = ref(1)
+const guestbookTotal = ref(0)
+const guestbookSelected = ref([])
+const guestbookAllSelected = computed(() =>
+  guestbookList.value.length > 0 && guestbookList.value.every((r) => guestbookSelected.value.includes(r.id)),
+)
 const userEditVisible = ref(false)
 const editingUser = ref(null)
 const moderatorFids = reactive({})
@@ -984,8 +1033,59 @@ async function adjustCredits(user) {
   busyUids[user.uid] = true
   try { const data = await api.admin.adjustCredits(user.uid, delta, form.remark); user.credits = Number(data?.credits ?? (Number(user.credits) || 0) + delta); form.delta = 0; form.remark = ''; toast('积分已调整', 'success') } catch (e) { handleError(e, '积分调整失败') } finally { busyUids[user.uid] = false }
 }
+async function loadGuestbook(markRead = false) {
+  guestbookLoading.value = true
+  try {
+    const data = await api.admin.guestbookMessages({
+      q: guestbookQuery.value.trim(),
+      page: guestbookPage.value,
+      limit: pageSize,
+      mark_read: markRead ? 1 : 0,
+    })
+    guestbookList.value = data?.list || []
+    guestbookTotal.value = Number(data?.total || 0)
+    guestbookPageCount.value = Number(data?.page_count || 1)
+    guestbookPage.value = Number(data?.page || guestbookPage.value)
+    guestbookSelected.value = []
+  } catch (e) {
+    handleError(e, '反馈列表加载失败')
+  } finally {
+    guestbookLoading.value = false
+  }
+}
+function searchGuestbook() {
+  guestbookPage.value = 1
+  loadGuestbook(false)
+}
+function toggleGuestbookAll() {
+  guestbookSelected.value = guestbookAllSelected.value ? [] : guestbookList.value.map((r) => r.id)
+}
+function goGuestbookPage(page) {
+  guestbookPage.value = page
+  loadGuestbook(false)
+}
+async function deleteSelectedGuestbook() {
+  const ids = guestbookSelected.value.map(Number).filter((n) => n > 0)
+  if (!ids.length) return
+  if (!window.confirm(`确定删除选中的 ${ids.length} 条留言吗？此操作不可恢复。`)) return
+  guestbookDeleting.value = true
+  try {
+    const data = await api.admin.guestbookDelete(ids)
+    toast(`已删除 ${data?.deleted ?? ids.length} 条留言`, 'success')
+    await loadGuestbook(false)
+  } catch (e) {
+    handleError(e, '批量删除失败')
+  } finally {
+    guestbookDeleting.value = false
+  }
+}
+
 watch(activePanel, (panel) => {
   if (panel === 'sitemap') loadSitemapStatus()
+  if (panel === 'guestbook') {
+    guestbookPage.value = 1
+    loadGuestbook(true)
+  }
 })
 let refreshTickCount = 0
 onMounted(() => {
@@ -1107,5 +1207,15 @@ onMounted(() => {
 .new-forum-form .small-input { width: 200px; }
 .small-btn.danger { color: var(--color-danger); border-color: var(--color-danger); }
 .tree-meta { font-size: 12px; color: var(--color-text-light); }
+.guestbook-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.guestbook-toolbar .section-hint { margin: 0; flex: 1; }
+.feedback-list { display: flex; flex-direction: column; gap: 8px; }
+.feedback-row { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--color-border-light); border-radius: 4px; padding: 10px 12px; }
+.feedback-row > input[type='checkbox'] { margin-top: 3px; flex-shrink: 0; }
+.feedback-body { flex: 1; min-width: 0; }
+.feedback-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.feedback-contact { font-size: 13px; font-weight: 600; }
+.feedback-content { font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: var(--color-text); }
+.feedback-unread { font-size: 11px; color: #fff; background: var(--color-danger); border-radius: 10px; padding: 1px 7px; }
 @media (max-width: 860px) { .admin-layout { flex-direction: column; } .admin-sidebar { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .side-group + .side-group { margin-top: 0; padding-top: 0; border-top: none; } }
 </style>

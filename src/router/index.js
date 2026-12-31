@@ -13,6 +13,7 @@ import Search from '@/views/Search.vue'
 import Notifications from '@/views/Notifications.vue'
 import Admin from '@/views/Admin.vue'
 import Moderation from '@/views/Moderation.vue'
+import Guestbook from '@/views/Guestbook.vue'
 import NotFound from '@/views/NotFound.vue'
 
 const routes = [
@@ -87,6 +88,12 @@ const routes = [
     name: 'Moderation',
     component: Moderation,
     meta: { title: '内容管理', requiresAuth: true },
+  },
+  {
+    path: '/guestbook',
+    name: 'Guestbook',
+    component: Guestbook,
+    meta: { title: '站长留言板' },
   },
   {
     path: '/:pathMatch(.*)*',
