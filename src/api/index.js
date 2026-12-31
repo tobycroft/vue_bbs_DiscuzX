@@ -126,7 +126,7 @@ const chat = {
   wsUrl: () => {
     const override = import.meta.env.VITE_WS_URL
     if (override) return override
-    const origin = new URL(API_ORIGIN)
+    const origin = new URL(API_ORIGIN || (typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:8081'))
     const protocol = origin.protocol === 'https:' ? 'wss:' : 'ws:'
     return `${protocol}//${origin.host}/ws`
   },

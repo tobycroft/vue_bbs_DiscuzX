@@ -18,12 +18,15 @@ function capturePerf(response) {
  * 统一请求封装。
  * 后端 tuuz RET 格式：HTTP 200 + { code, data, echo }，code===0 成功。
  * 登录态：按后端 LoginedController 的 Header 模式携带 uid / token 请求头。
- * API 直连 Go BBS 后端域名（不再依赖前端同域反代）；可用 VITE_API_ORIGIN 覆盖。
+ * 默认走同域 /api（由 Nginx / CDN 反代到 Go 后端 /v1），stb.tuuz.cc 与
+ * stboy.tuuz.fun 共用同一套相对路径，零跨域且能透传真实客户端 IP。
+ * 需要直连独立 API 域名时设置 VITE_API_ORIGIN（如 https://stbapi.tuuz.cc:433）。
  */
-export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN || 'https://stbapi.tuuz.cc:433').replace(/\/+$/, '')
+export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN || '').replace(/\/+$/, '')
+export const API_BASE = API_ORIGIN ? `${API_ORIGIN}/v1` : '/api'
 
 const request = axios.create({
-  baseURL: `${API_ORIGIN}/v1`,
+  baseURL: API_BASE,
   timeout: 15000,
 })
 

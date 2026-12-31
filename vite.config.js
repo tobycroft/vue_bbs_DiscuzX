@@ -12,7 +12,13 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // 开发环境代理到 Go 后端（go_bbs_DiscuzX 默认 127.0.0.1:8081）
+      // 开发环境把同域 /api 代理到 Go 后端 /v1（go_bbs_DiscuzX 默认 127.0.0.1:8081）
+      '/api': {
+        target: process.env.BBS_API_TARGET || 'http://127.0.0.1:8081',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api/, '/v1'),
+      },
+      // 保留 /v1 直连代理，兼容旧配置
       '/v1': {
         target: process.env.BBS_API_TARGET || 'http://127.0.0.1:8081',
         changeOrigin: true,
