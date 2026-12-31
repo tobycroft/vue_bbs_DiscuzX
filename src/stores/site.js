@@ -66,6 +66,8 @@ export const useSiteStore = defineStore('site', {
     forumLatestPosts: {},
     stats: null, // { threads, posts, members, todayPosts, hotTopics, online, announcements }
     siteName: 'DiscuzX 社区',
+    // 站点 SEO 描述（后台可配置），同步写入 SPA 与 Spider simple HTML 的 meta description
+    siteDescription: '一个专注于分享与交流的论坛社区',
     siteLogo: '',
     siteFooter: '',
     // 全站默认界面风格：default=现行样式，classic=老版 Discuz 风格（后台可切换）
@@ -194,6 +196,7 @@ export const useSiteStore = defineStore('site', {
         this.forumTree = tree || []
         this.stats = stats
         if (site?.site_name) this.siteName = site.site_name
+        if (site?.site_description) this.siteDescription = site.site_description
         if (site && typeof site.site_logo === 'string') this.siteLogo = site.site_logo
         if (site && typeof site.site_footer === 'string') this.siteFooter = site.site_footer
         if (site?.site_theme === 'classic' || site?.site_theme === 'default') this.siteTheme = site.site_theme

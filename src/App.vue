@@ -68,6 +68,16 @@ function syncVerifyMetas(raw) {
   }
 }
 watch(() => siteStore.siteVerifyMeta, syncVerifyMetas, { immediate: true })
+
+// 站点 SEO 描述：后台配置后同步替换 <head> 中的 description（覆盖 index.html 的静态兜底）。
+function syncSiteDescription(desc) {
+  document.head.querySelectorAll('meta[name="description"]').forEach((el) => el.remove())
+  const el = document.createElement('meta')
+  el.setAttribute('name', 'description')
+  el.setAttribute('content', String(desc || '').trim() || '一个专注于分享与交流的论坛社区')
+  document.head.appendChild(el)
+}
+watch(() => siteStore.siteDescription, syncSiteDescription, { immediate: true })
 </script>
 
 <template>

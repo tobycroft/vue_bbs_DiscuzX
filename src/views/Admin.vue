@@ -32,9 +32,14 @@
 
       <main class="admin-main">
         <section v-show="activePanel === 'site'" class="card settings-card">
-          <div class="settings-head"><h3>站点信息</h3><span class="settings-tip">站点名称、Logo、页脚内容与搜索引擎验证。</span></div>
+          <div class="settings-head"><h3>站点信息</h3><span class="settings-tip">站点名称、SEO 描述、Logo、页脚内容与搜索引擎验证。</span></div>
           <form class="settings-form" @submit.prevent="saveSiteSettings">
             <label class="settings-row"><span class="row-label">站点名称</span><input v-model.trim="siteForm.site_name" class="wide-input" type="text" maxlength="60" /></label>
+            <label class="settings-row">
+              <span class="row-label">站点描述（SEO）</span>
+              <textarea v-model.trim="siteForm.site_description" class="footer-input" rows="3" maxlength="300" placeholder="用于搜索引擎结果摘要与 Spider 页面 description，建议 80~160 字；留空使用默认描述"></textarea>
+            </label>
+            <p class="section-hint">首页、版块与帖子页的 simple HTML 都会带上此描述与站点名称，方便 Google / Bing 收录。</p>
             <label class="settings-row">
               <span class="row-label">界面风格</span>
               <select v-model="siteForm.site_theme" class="wide-input">
@@ -450,7 +455,7 @@ const sitemapBase = computed(() => {
   const raw = sitemapForm.base_url || (typeof window !== 'undefined' ? window.location.origin : '')
   return raw.replace(/\/+$/, '')
 })
-const siteForm = reactive({ site_name: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default', site_verify_meta: '' })
+const siteForm = reactive({ site_name: '', site_description: '', site_logo: '', site_logo_hash: '', site_logo_preview: '', site_footer: '', site_theme: 'default', site_verify_meta: '' })
 const siteSaving = ref(false)
 const logoUploading = ref(false)
 const forumClosed = ref(false)
@@ -561,6 +566,7 @@ async function loadSiteSettings() {
   try {
     const data = await api.admin.siteSettings()
     siteForm.site_name = data?.site_name || ''
+    siteForm.site_description = data?.site_description || ''
     siteForm.site_logo = data?.site_logo || ''
     siteForm.site_logo_hash = data?.site_logo_hash || ''
     siteForm.site_logo_preview = data?.site_logo || ''
@@ -573,9 +579,10 @@ async function saveSiteSettings() {
   if (!siteForm.site_name) { toast('请填写站点名称', 'warning'); return }
   siteSaving.value = true
   try {
-    const payload = { site_name: siteForm.site_name, site_logo: siteForm.site_logo_hash ? '' : siteForm.site_logo, site_logo_hash: siteForm.site_logo_hash, site_footer: siteForm.site_footer, site_theme: siteForm.site_theme, site_verify_meta: siteForm.site_verify_meta }
+    const payload = { site_name: siteForm.site_name, site_description: siteForm.site_description, site_logo: siteForm.site_logo_hash ? '' : siteForm.site_logo, site_logo_hash: siteForm.site_logo_hash, site_footer: siteForm.site_footer, site_theme: siteForm.site_theme, site_verify_meta: siteForm.site_verify_meta }
     const data = await api.admin.updateSiteSettings(payload)
     siteForm.site_name = data?.site_name || siteForm.site_name
+    siteForm.site_description = data?.site_description || siteForm.site_description
     siteForm.site_logo_hash = data?.site_logo_hash || ''
     siteForm.site_logo = data?.site_logo_hash ? '' : (data?.site_logo || '')
     siteForm.site_logo_preview = data?.site_logo || ''
