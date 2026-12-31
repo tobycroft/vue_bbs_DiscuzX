@@ -38,6 +38,7 @@ function toggleWidth() {
   siteStore.setWidthMode(siteStore.widthMode === 'narrow' ? 'wide' : 'narrow')
 }
 
+const isMobile = computed(() => siteStore.resolvedDisplayMode === 'mobile')
 const colorModeLabel = computed(() => ({ auto: '自动', light: '明亮', dark: '暗黑' })[siteStore.colorMode] || '自动')
 const colorModeIcon = computed(() => ({ auto: '◐', light: '☀', dark: '☾' })[siteStore.colorMode] || '◐')
 const colorModeTitle = computed(() => `色彩模式：${colorModeLabel.value}（点击切换）`)
@@ -60,7 +61,7 @@ async function doLogout() {
 
 <template>
   <header class="site-header">
-    <div class="container header-main">
+    <div class="container header-main" :class="{ 'mobile-header-main': isMobile }">
       <div class="logo">
         <router-link to="/">
           <img v-if="siteStore.siteLogo" :src="siteStore.siteLogo" :alt="siteStore.siteName" class="logo-img" />
@@ -71,6 +72,10 @@ async function doLogout() {
       </div>
 
       <div class="header-right">
+        <router-link v-if="isMobile" :to="{ name: 'Search' }" class="mobile-search-link" aria-label="搜索">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </router-link>
+
         <form class="search-box" @submit.prevent="doSearch">
           <input v-model="keyword" type="text" class="search-input" placeholder="搜索帖子、用户、版块" />
           <button type="submit" class="search-btn">搜索</button>
@@ -328,6 +333,47 @@ async function doLogout() {
 }
 
 .classic-nav {
+  display: none;
+}
+
+.mobile-search-link {
+  display: none;
+}
+
+/* 手机版头部：由 displayMode 驱动，切回电脑版即时恢复完整头部 */
+.mobile-header-main {
+  height: 50px;
+  gap: 8px;
+}
+
+.mobile-header-main .logo-img {
+  height: 32px;
+  max-width: 140px;
+}
+
+.mobile-header-main .logo-text {
+  font-size: 18px;
+}
+
+.mobile-header-main .header-right {
+  gap: 8px;
+}
+
+.mobile-header-main .mobile-search-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+.mobile-header-main .search-box,
+.mobile-header-main .color-mode-label,
+.mobile-header-main .username,
+.mobile-header-main .admin-link,
+.mobile-header-main .logout-btn {
   display: none;
 }
 </style>

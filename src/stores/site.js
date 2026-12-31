@@ -3,7 +3,33 @@ import api from '@/api'
 
 const WIDTH_KEY = 'bbs_width_mode'
 const COLOR_MODE_KEY = 'bbs_color_mode'
+const DISPLAY_MODE_KEY = 'bbs_display_mode'
 export const COLOR_MODES = ['auto', 'light', 'dark']
+export const DISPLAY_MODES = ['auto', 'desktop', 'mobile']
+export const MOBILE_BREAKPOINT = 768
+
+function readDisplayMode() {
+  try {
+    const saved = localStorage.getItem(DISPLAY_MODE_KEY)
+    if (DISPLAY_MODES.includes(saved)) return saved
+  } catch {
+    /* 隐私模式下忽略 */
+  }
+  return 'auto'
+}
+
+function isNarrowViewport() {
+  return typeof window !== 'undefined' && window.innerWidth <= MOBILE_BREAKPOINT
+}
+
+function resolveDisplayMode(mode) {
+  return mode === 'auto' ? (isNarrowViewport() ? 'mobile' : 'desktop') : mode
+}
+
+/** 首屏渲染前应用一次，避免手机版/电脑版闪烁（与色彩模式一致） */
+export function applyInitialDisplayMode() {
+  document.documentElement.dataset.displayMode = resolveDisplayMode(readDisplayMode())
+}
 
 function readColorMode() {
   try {
@@ -20,6 +46,7 @@ function systemPrefersDark() {
 }
 
 let colorModeInited = false
+let displayModeInited = false
 let mediaQuery = null
 
 /** 首屏渲染前应用一次，避免暗色/亮色闪烁 */
@@ -49,6 +76,9 @@ export const useSiteStore = defineStore('site', {
     widthMode: localStorage.getItem(WIDTH_KEY) === 'narrow' ? 'narrow' : 'wide',
     // 色彩模式：auto（默认，跟随系统）/ light（明亮）/ dark（暗黑）；按浏览器记忆
     colorMode: readColorMode(),
+    // 显示模式：auto（按视口宽度自动）/ desktop（电脑版）/ mobile（手机版）；页脚手动切换后记忆
+    displayMode: readDisplayMode(),
+    viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1024,
     systemDark: systemPrefersDark(),
     forumClosed: false,
     // 注册/登录开关：缺省开启，后端未下发时保持旧行为。
@@ -62,8 +92,33 @@ export const useSiteStore = defineStore('site', {
     announcements: (s) => s.stats?.announcements || [],
     // 实际生效的亮/暗色（auto 时取系统设置）
     resolvedColorMode: (s) => (s.colorMode === 'auto' ? (s.systemDark ? 'dark' : 'light') : s.colorMode),
+    // 实际生效的显示模式（auto 时按视口宽度决定）
+    resolvedDisplayMode: (s) => (s.displayMode === 'auto' ? (s.viewportWidth <= MOBILE_BREAKPOINT ? 'mobile' : 'desktop') : s.displayMode),
   },
   actions: {
+    initDisplayMode() {
+      if (displayModeInited || typeof window === 'undefined') return
+      displayModeInited = true
+      let frame = 0
+      window.addEventListener('resize', () => {
+        if (frame) return
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          this.viewportWidth = window.innerWidth
+        })
+      })
+      window.addEventListener('storage', (e) => {
+        if (e.key === DISPLAY_MODE_KEY) this.displayMode = readDisplayMode()
+      })
+    },
+    setDisplayMode(mode) {
+      this.displayMode = DISPLAY_MODES.includes(mode) ? mode : 'auto'
+      try {
+        localStorage.setItem(DISPLAY_MODE_KEY, this.displayMode)
+      } catch {
+        /* 隐私模式下忽略 */
+      }
+    },
     initColorMode() {
       if (colorModeInited || typeof window === 'undefined' || !window.matchMedia) return
       colorModeInited = true

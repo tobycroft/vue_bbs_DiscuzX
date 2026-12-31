@@ -1,0 +1,54 @@
+/* 手机版基础样式：仅由 displayMode 驱动，与 URL、@media 断点解耦 */
+html[data-display-mode='mobile'] body {
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+
+html[data-display-mode='mobile'] .app-shell.has-mobile-tabbar {
+  padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+}
+
+html[data-display-mode='mobile'] .container {
+  padding: 0 10px;
+}
+
+html[data-display-mode='mobile'] .card {
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+html[data-display-mode='mobile'] .block-header {
+  height: 38px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+html[data-display-mode='mobile'] .block-body {
+  padding: 0;
+}
+
+/* 帖子正文与附件图片不撑破窄屏 */
+html[data-display-mode='mobile'] .app-main img:not(.avatar) {
+  max-width: 100%;
+  height: auto;
+}
+
+html[data-display-mode='mobile'] .site-footer {
+  padding: 16px 0 20px;
+}
+
+html[data-display-mode='mobile'] .display-mode-switch {
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+html[data-display-mode='mobile'] .switch-btn {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+/* 老版皮肤导航条在手机版不渲染，底部 TabBar 承担主导航 */
+html[data-display-mode='mobile'] .classic-nav {
+  display: none !important;
+}

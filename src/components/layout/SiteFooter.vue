@@ -4,11 +4,28 @@ import { useSiteStore } from '@/stores/site'
 
 const siteStore = useSiteStore()
 const fixed = (value) => Number(value || 0).toFixed(4)
+const displayOptions = [
+  { mode: 'mobile', label: '手机版' },
+  { mode: 'desktop', label: '电脑版' },
+  { mode: 'auto', label: '跟随设备' },
+]
 </script>
 
 <template>
   <footer class="site-footer">
     <div class="container footer-inner">
+      <div class="display-mode-switch" role="group" aria-label="界面版本切换">
+        <span class="switch-label">界面版本</span>
+        <button
+          v-for="item in displayOptions"
+          :key="item.mode"
+          type="button"
+          class="switch-btn"
+          :class="{ active: siteStore.displayMode === item.mode }"
+          :aria-pressed="siteStore.displayMode === item.mode"
+          @click="siteStore.setDisplayMode(item.mode)"
+        >{{ item.label }}</button>
+      </div>
       <div v-if="siteStore.siteFooter" class="copyright">{{ siteStore.siteFooter }}</div>
       <div class="perf-info">
         处理时间 {{ fixed(pagePerf.processTime) }} 秒 · SQL 执行 {{ fixed(pagePerf.sqlTime) }} 秒
@@ -30,6 +47,42 @@ const fixed = (value) => Number(value || 0).toFixed(4)
 .footer-inner {
   position: relative;
   text-align: center;
+}
+
+.display-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  margin-bottom: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg-light);
+}
+
+.switch-label {
+  padding: 0 6px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.switch-btn {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.switch-btn:hover {
+  color: var(--color-primary);
+}
+
+.switch-btn.active {
+  background: var(--color-primary);
+  color: #fff;
 }
 
 .copyright {

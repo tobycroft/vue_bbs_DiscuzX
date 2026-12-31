@@ -3,6 +3,7 @@ import { ref, onMounted, watch, watchEffect, computed } from 'vue'
 import { RouterView } from 'vue-router'
 import TheHeader from './components/layout/TheHeader.vue'
 import SiteFooter from './components/layout/SiteFooter.vue'
+import MobileTabBar from './components/layout/MobileTabBar.vue'
 import Toast from './components/common/Toast.vue'
 import Lightbox from './components/common/Lightbox.vue'
 import { registerLightbox } from './components/common/useLightbox'
@@ -31,11 +32,13 @@ const activeTheme = computed(() => {
   return siteStore.siteTheme === 'classic' ? 'classic' : 'default'
 })
 siteStore.initColorMode()
+siteStore.initDisplayMode()
 watchEffect(() => {
   document.documentElement.dataset.theme = activeTheme.value
   document.documentElement.dataset.layout = siteStore.widthMode
   document.documentElement.dataset.colorMode = siteStore.resolvedColorMode
   document.documentElement.dataset.colorModePreference = siteStore.colorMode
+  document.documentElement.dataset.displayMode = siteStore.resolvedDisplayMode
   document.documentElement.style.colorScheme = siteStore.resolvedColorMode
 })
 
@@ -68,13 +71,14 @@ watch(() => siteStore.siteVerifyMeta, syncVerifyMetas, { immediate: true })
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'has-mobile-tabbar': siteStore.resolvedDisplayMode === 'mobile' }">
     <div v-if="siteStore.forumClosed" class="forum-closed-banner">论坛已经关闭{{ userStore.isAdmin || userStore.isSuperAdmin ? '，仅因你是管理员才可以查看' : '维护中，仅管理员可访问' }}。</div>
     <TheHeader />
     <main class="app-main">
       <RouterView />
     </main>
     <SiteFooter />
+    <MobileTabBar v-if="siteStore.resolvedDisplayMode === 'mobile'" />
     <Toast />
     <Lightbox ref="lightbox" />
   </div>

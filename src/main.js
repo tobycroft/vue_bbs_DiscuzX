@@ -5,11 +5,13 @@ import './style.css'
 import './styles/global.css'
 import './styles/classic.css'
 import './styles/dark.css'
-import { applyInitialColorMode } from './stores/site'
+import './styles/mobile.css'
+import { applyInitialColorMode, applyInitialDisplayMode } from './stores/site'
 import App from './App.vue'
 import router from './router'
 
 applyInitialColorMode()
+applyInitialDisplayMode()
 
 const app = createApp(App)
 app.use(createPinia())
