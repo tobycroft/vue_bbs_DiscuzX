@@ -3,8 +3,12 @@
     <div class="search-head card">
       <SearchBar :fid="fid" :placeholder="fid ? '搜索本版块主题…' : '搜索全站主题…'" class="search-main" />
       <div class="search-scope">{{ fid ? '当前版块内搜索' : '全站主题搜索' }}</div>
-      <TurnstileField ref="turnstile" @verified="onVerified" />
     </div>
+
+    <Modal v-model:visible="showTurnstile" title="人机验证" width="420px" :mask-close="false">
+      <p class="verify-tip">请完成下方人机验证后继续搜索</p>
+      <TurnstileField v-if="showTurnstile" @verified="onVerified" />
+    </Modal>
 
     <div class="search-result card">
       <Loading v-if="loading" />
@@ -43,6 +47,7 @@ import { useRoute, RouterLink } from 'vue-router'
 import api from '@/api'
 import { relativeTime } from '@/utils/format'
 import SearchBar from '@/components/common/SearchBar.vue'
+import Modal from '@/components/common/Modal.vue'
 import TurnstileField from '@/components/common/TurnstileField.vue'
 import Loading from '@/components/common/Loading.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -58,9 +63,9 @@ const searched = ref(false)
 const error = ref('')
 const hasMore = ref(false)
 const beforeTid = ref(0)
-const turnstile = ref(null)
+const showTurnstile = ref(false)
+const pendingReset = ref(true)
 const turnstileToken = ref('')
-const pendingVerify = ref(false)
 
 function resetResults() {
   results.value = []
@@ -72,10 +77,8 @@ function resetResults() {
 
 function onVerified(token) {
   turnstileToken.value = token
-  if (pendingVerify.value && keyword.value) {
-    pendingVerify.value = false
-    doSearch(true)
-  }
+  showTurnstile.value = false
+  doSearch(pendingReset.value)
 }
 
 async function doSearch(reset = true) {
@@ -83,17 +86,12 @@ async function doSearch(reset = true) {
     resetResults()
     return
   }
-  const token = turnstileToken.value || (await turnstile.value?.getToken())
-  if (!token) {
-    pendingVerify.value = true
-    searched.value = true
-    results.value = []
-    hasMore.value = false
-    error.value = '请完成人机验证后查看搜索结果'
+  if (!turnstileToken.value) {
+    pendingReset.value = reset
+    showTurnstile.value = true
     return
   }
-  turnstileToken.value = token
-  pendingVerify.value = false
+  const token = turnstileToken.value
   if (reset) beforeTid.value = 0
   loading.value = true
   searched.value = true
@@ -114,7 +112,6 @@ async function doSearch(reset = true) {
     error.value = e.message || '搜索失败，请稍后重试'
     if (String(e.message || '').includes('人机验证')) {
       turnstileToken.value = ''
-      turnstile.value?.reset()
     }
   } finally {
     loading.value = false
@@ -155,6 +152,12 @@ watch(
 .search-result {
   padding: 16px;
   min-height: 300px;
+}
+.verify-tip {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
 }
 .search-error {
   padding: 16px;
