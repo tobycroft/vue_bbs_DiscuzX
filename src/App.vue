@@ -21,9 +21,13 @@ onMounted(() => {
   siteStore.load().catch(() => {})
   if (userStore.isLogin) {
     userStore.fetchProfile()
-    userStore.fetchUnread()
   }
 })
+// 通知未读数与新通知全部由 SSE 实时推送，登录即建连、登出即断开。
+watch(() => userStore.isLogin, (login) => {
+  if (login) userStore.startNotificationStream()
+  else userStore.stopNotificationStream()
+}, { immediate: true })
 
 // 界面风格：个人偏好优先，其次站点默认（后台切换），最终回退 default。
 const activeTheme = computed(() => {

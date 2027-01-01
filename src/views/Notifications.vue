@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import api from '@/api'
 import { useUserStore } from '@/stores/user'
 import Loading from '@/components/common/Loading.vue'
@@ -34,6 +34,8 @@ const loading = ref(true)
 const hasMore = ref(false)
 
 onMounted(load)
+// SSE 收到新通知时自动刷新列表，无需手动刷新页面。
+watch(() => userStore.notificationTick, () => load())
 
 async function load() {
   loading.value = true

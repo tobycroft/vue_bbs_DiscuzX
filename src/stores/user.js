@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import api from '@/api'
+import { connectNotificationStream } from '@/api/sse'
 
 const STORAGE_KEY = 'bbs_auth'
+let notificationStream = null
 
 /**
  * 用户登录态：uid/token 持久化 localStorage，
@@ -20,6 +22,8 @@ export const useUserStore = defineStore('user', {
       token: saved?.token ?? '',
       profile: null, // { uid, username, group_name, credits, avatar_url, ... }
       unreadNotify: 0,
+      notificationTick: 0, // SSE 推送新通知时递增，通知页据此实时刷新
+      sseStatus: 'idle',
     }
   },
   getters: {
@@ -61,12 +65,40 @@ export const useUserStore = defineStore('user', {
         /* 静默 */
       }
     },
+    /** 建立通知 SSE 长连接；未读数与新通知由后端实时推送，不再轮询。 */
+    startNotificationStream() {
+      if (notificationStream || !this.isLogin) return
+      notificationStream = connectNotificationStream({
+        getCredentials: () => ({
+          uid: this.uid,
+          token: this.token,
+          isLogin: this.isLogin,
+        }),
+        onStatus: (status) => {
+          this.sseStatus = status
+        },
+        onEvent: (event, data) => {
+          if (event === 'ready' || event === 'unread') {
+            this.unreadNotify = Number(data?.count || 0)
+          } else if (event === 'notification') {
+            this.unreadNotify = Number(data?.unread || this.unreadNotify + 1)
+            this.notificationTick++
+          }
+        },
+      })
+    },
+    stopNotificationStream() {
+      notificationStream?.stop()
+      notificationStream = null
+      this.sseStatus = 'idle'
+    },
     /** 保存界面风格偏好（空字符串表示跟随站点默认） */
     async saveTheme(theme) {
       await api.user.updateProfile({ theme })
       this.profile = { ...(this.profile || {}), theme }
     },
     logout() {
+      this.stopNotificationStream()
       this.uid = 0
       this.token = ''
       this.profile = null
