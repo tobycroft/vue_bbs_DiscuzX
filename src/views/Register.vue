@@ -13,12 +13,7 @@
         <div class="form-row">
           <input v-model="form.password2" type="password" placeholder="确认密码" autocomplete="new-password" required />
         </div>
-        <div class="form-row captcha-row">
-          <input v-model.trim="form.captcha_code" type="text" placeholder="依次输入4帧字符" maxlength="4" required />
-          <img v-if="captcha.image" class="captcha-img" :src="captcha.image" title="点击刷新" @click="loadCaptcha" />
-          <span v-else class="captcha-loading" @click="loadCaptcha">验证码加载失败，点击重试</span>
-        </div>
-        <p class="captcha-hint">依次记住每帧字符（可能含字母，区分大小写），共 4 位。</p>
+        <TurnstileField ref="turnstile" />
         <button class="btn btn-primary auth-submit" type="submit" :disabled="busy">
           {{ busy ? '注册中…' : '注 册' }}
         </button>
@@ -37,38 +32,22 @@
 </template>
 
 <script setup>
-import { reactive, ref, onMounted, watch } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import { useToast } from '@/components/common/useToast'
+import TurnstileField from '@/components/common/TurnstileField.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
 const siteStore = useSiteStore()
 const { toast } = useToast()
 
-const form = reactive({ username: '', password: '', password2: '', captcha_code: '' })
-const captcha = reactive({ id: '', image: '' })
+const form = reactive({ username: '', password: '', password2: '' })
+const turnstile = ref(null)
 const busy = ref(false)
-
-onMounted(() => { if (siteStore.registrationEnabled) loadCaptcha() })
-// 站点设置异步加载；若开关后来变为开启且验证码还没加载，补一次。
-watch(() => siteStore.registrationEnabled, (enabled) => { if (enabled && !captcha.image) loadCaptcha() })
-
-async function loadCaptcha() {
-  try {
-    const data = await api.auth.captcha()
-    captcha.id = data.captcha_id
-    captcha.image = data.image
-    form.captcha_code = ''
-  } catch {
-    captcha.id = ''
-    captcha.image = ''
-    toast('验证码加载失败，请点击图片重试', 'error')
-  }
-}
 
 async function submit() {
   if (!siteStore.registrationEnabled) {
@@ -87,8 +66,9 @@ async function submit() {
     toast('两次密码不一致', 'warning')
     return
   }
-  if (!captcha.id || !form.captcha_code) {
-    toast('请填写验证码', 'warning')
+  const token = await turnstile.value?.getToken()
+  if (!token) {
+    toast('请完成人机验证', 'warning')
     return
   }
   busy.value = true
@@ -96,8 +76,7 @@ async function submit() {
     const data = await api.auth.register({
       username: form.username,
       password: form.password,
-      captcha_id: captcha.id,
-      captcha_code: form.captcha_code,
+      turnstile_token: token,
     })
     userStore.saveAuth(data.uid, data.token)
     await userStore.fetchProfile()
@@ -105,7 +84,7 @@ async function submit() {
     router.push('/')
   } catch (e) {
     toast(e.message || '注册失败', 'error')
-    loadCaptcha()
+    turnstile.value?.reset()
   } finally {
     busy.value = false
   }
@@ -151,35 +130,6 @@ async function submit() {
 }
 .form-row input:focus {
   border-color: var(--color-primary);
-}
-.captcha-row {
-  display: flex;
-  gap: 10px;
-}
-.captcha-row input {
-  flex: 1;
-}
-.captcha-img {
-  height: 40px;
-  border-radius: 4px;
-  cursor: pointer;
-  border: 1px solid var(--color-border);
-}
-.captcha-loading {
-  height: 40px;
-  line-height: 38px;
-  padding: 0 10px;
-  border: 1px dashed var(--color-border);
-  border-radius: 4px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.captcha-hint {
-  margin: -6px 0 14px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
 }
 .auth-submit {
   width: 100%;

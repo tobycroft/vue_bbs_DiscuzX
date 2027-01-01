@@ -3,6 +3,7 @@
     <div class="search-head card">
       <SearchBar :fid="fid" :placeholder="fid ? '搜索本版块主题…' : '搜索全站主题…'" class="search-main" />
       <div class="search-scope">{{ fid ? '当前版块内搜索' : '全站主题搜索' }}</div>
+      <TurnstileField ref="turnstile" @verified="onVerified" />
     </div>
 
     <div class="search-result card">
@@ -42,6 +43,7 @@ import { useRoute, RouterLink } from 'vue-router'
 import api from '@/api'
 import { relativeTime } from '@/utils/format'
 import SearchBar from '@/components/common/SearchBar.vue'
+import TurnstileField from '@/components/common/TurnstileField.vue'
 import Loading from '@/components/common/Loading.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 
@@ -56,6 +58,9 @@ const searched = ref(false)
 const error = ref('')
 const hasMore = ref(false)
 const beforeTid = ref(0)
+const turnstile = ref(null)
+const turnstileToken = ref('')
+const pendingVerify = ref(false)
 
 function resetResults() {
   results.value = []
@@ -65,19 +70,39 @@ function resetResults() {
   beforeTid.value = 0
 }
 
+function onVerified(token) {
+  turnstileToken.value = token
+  if (pendingVerify.value && keyword.value) {
+    pendingVerify.value = false
+    doSearch(true)
+  }
+}
+
 async function doSearch(reset = true) {
   if (!keyword.value) {
     resetResults()
     return
   }
+  const token = turnstileToken.value || (await turnstile.value?.getToken())
+  if (!token) {
+    pendingVerify.value = true
+    searched.value = true
+    results.value = []
+    hasMore.value = false
+    error.value = '请完成人机验证后查看搜索结果'
+    return
+  }
+  turnstileToken.value = token
+  pendingVerify.value = false
   if (reset) beforeTid.value = 0
   loading.value = true
   searched.value = true
   error.value = ''
   try {
+    const params = { beforeTid: beforeTid.value, limit: pageSize, turnstileToken: token }
     const data = fid.value
-      ? await api.search.forum(fid.value, keyword.value, { beforeTid: beforeTid.value, limit: pageSize })
-      : await api.search.all(keyword.value, { fid: 0, beforeTid: beforeTid.value, limit: pageSize })
+      ? await api.search.forum(fid.value, keyword.value, params)
+      : await api.search.all(keyword.value, { ...params, fid: 0 })
     const list = data?.list || []
     results.value = reset ? list : [...results.value, ...list]
     hasMore.value = !!data?.has_more
@@ -87,6 +112,10 @@ async function doSearch(reset = true) {
     results.value = []
     hasMore.value = false
     error.value = e.message || '搜索失败，请稍后重试'
+    if (String(e.message || '').includes('人机验证')) {
+      turnstileToken.value = ''
+      turnstile.value?.reset()
+    }
   } finally {
     loading.value = false
   }

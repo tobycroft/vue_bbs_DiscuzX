@@ -196,10 +196,16 @@ const upload = {
 }
 
 const search = {
-  all: (keyword, { fid = 0, beforeTid = 0, limit = 20 } = {}) =>
-    request.get('/search', { params: { keyword, fid, before_tid: beforeTid, limit } }),
-  forum: (fid, keyword, { beforeTid = 0, limit = 20 } = {}) =>
-    request.get(`/search/forum/${fid}`, { params: { keyword, before_tid: beforeTid, limit } }),
+  all: (keyword, { fid = 0, beforeTid = 0, limit = 20, turnstileToken = '' } = {}) =>
+    request.get('/search', {
+      params: { keyword, fid, before_tid: beforeTid, limit },
+      headers: turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {},
+    }),
+  forum: (fid, keyword, { beforeTid = 0, limit = 20, turnstileToken = '' } = {}) =>
+    request.get(`/search/forum/${fid}`, {
+      params: { keyword, before_tid: beforeTid, limit },
+      headers: turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {},
+    }),
 }
 
 const toNum = (v, fallback = 0) => {
