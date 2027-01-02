@@ -34,7 +34,14 @@ import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import { useToast } from '@/components/common/useToast'
 import TurnstileField from '@/components/common/TurnstileField.vue'
-import { getPasskeyAssertion, isPasskeySupported, passkeyErrorMessage } from '@/utils/passkey'
+import { ApiError } from '@/api/request'
+import {
+  PASSKEY_UNKNOWN_CREDENTIAL_CODE,
+  getPasskeyAssertion,
+  isPasskeySupported,
+  passkeyErrorMessage,
+  signalUnknownCredential,
+} from '@/utils/passkey'
 
 const router = useRouter()
 const route = useRoute()
@@ -82,15 +89,31 @@ async function loginWithPasskey() {
     return
   }
   busy.value = true
+  let assertionId = ''
+  let rpId = ''
   try {
-    const { session, options } = await api.auth.passkeyLoginOptions()
+    const result = await api.auth.passkeyLoginOptions()
+    const { session, options } = result
+    rpId = result.rp_id || window.location.hostname
     const response = await getPasskeyAssertion(options)
+    assertionId = response.rawId || response.id || ''
     const data = await api.auth.passkeyLoginVerify({ session, response })
     userStore.saveAuth(data.uid, data.token)
     await userStore.fetchProfile()
     toast(`欢迎回来，${userStore.username}`, 'success')
     router.push(route.query.redirect || '/')
   } catch (e) {
+    if (e instanceof ApiError && e.code === PASSKEY_UNKNOWN_CREDENTIAL_CODE) {
+      // 服务端确认凭据已不存在：通知浏览器清理本地残留，改用密码登录。
+      const cleaned = await signalUnknownCredential(assertionId, rpId)
+      toast(
+        cleaned
+          ? '该通行密钥已在服务端失效，已通知浏览器清理本地密钥，请改用密码登录'
+          : '该通行密钥已在服务端失效，请在浏览器密码管理器中删除后改用密码登录',
+        'warning',
+      )
+      return
+    }
     toast(passkeyErrorMessage(e), 'error')
   } finally {
     busy.value = false

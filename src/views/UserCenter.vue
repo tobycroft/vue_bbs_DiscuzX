@@ -236,6 +236,7 @@
           <p class="mfa-hint">
             可以为账号绑定多个通行密钥（Touch ID / Face ID / 硬件安全密钥）。使用密钥登录无需密码与 Turnstile 人机验证；
             修改密码后，所有设备的登录状态（包括通过密钥登录的会话）都会立即失效。
+            密钥被删除或在服务端失效时，会自动通知浏览器调用 Signal API 清理本地不可用的密钥。
           </p>
           <div class="mfa-add">
             <input
@@ -304,7 +305,7 @@ import api from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import { relativeTime, fullTime, abbrNumber } from '@/utils/format'
-import { createPasskey, isPasskeySupported, passkeyErrorMessage } from '@/utils/passkey'
+import { createPasskey, isPasskeySupported, passkeyErrorMessage, signalUnknownCredential } from '@/utils/passkey'
 import { useToast } from '@/components/common/useToast'
 import Avatar from '@/components/common/Avatar.vue'
 import ImageUploader from '@/components/common/ImageUploader.vue'
@@ -359,6 +360,7 @@ const savingEmail = ref(false)
 const savingPassword = ref(false)
 
 const passkeys = ref([])
+const passkeyRpId = ref('')
 const passkeysLoading = ref(false)
 const passkeyName = ref('')
 const addingPasskey = ref(false)
@@ -529,6 +531,7 @@ async function loadPasskeys() {
   try {
     const data = await api.user.passkeys()
     passkeys.value = data?.list || []
+    passkeyRpId.value = data?.rp_id || ''
   } catch (e) {
     toast(e.message || '加载通行密钥失败', 'error')
     passkeys.value = []
@@ -563,7 +566,9 @@ async function removePasskey(k) {
   try {
     const data = await api.user.passkeyDelete(k.id)
     passkeys.value = data?.list || passkeys.value.filter((x) => x.id !== k.id)
-    toast('通行密钥已删除', 'success')
+    // 服务端已删除，同步通知浏览器清理本地残留的通行密钥（best-effort）。
+    const cleaned = await signalUnknownCredential(data?.credential_id || k.credential_id, passkeyRpId.value)
+    toast(cleaned ? '通行密钥已删除，已同步清理浏览器本地密钥' : '通行密钥已删除', 'success')
   } catch (e) {
     toast(e.message || '删除失败', 'error')
   } finally {

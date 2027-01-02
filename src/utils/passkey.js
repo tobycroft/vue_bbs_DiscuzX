@@ -91,6 +91,32 @@ export async function getPasskeyAssertion(options) {
   return serializeCredential(cred)
 }
 
+// 服务端按 credential_id 查不到凭据时返回的专用码；仅此码可触发 Signal API 清理，
+// 避免把签名错误、账号禁用或 userHandle 不匹配误判为「可删本地密钥」。
+export const PASSKEY_UNKNOWN_CREDENTIAL_CODE = 4101
+
+/**
+ * WebAuthn Signal API：通知浏览器/凭据提供者移除服务端已不存在的通行密钥。
+ * 规范没有提供 navigator.credentials.delete()，这是站点主动清理本地残留的唯一途径。
+ * 属于 best-effort 提示：仅 Chrome 132+ 等支持该 API 的环境生效，不支持时静默返回 false。
+ */
+export async function signalUnknownCredential(credentialId, rpId) {
+  if (!credentialId || typeof window === 'undefined' || typeof PublicKeyCredential === 'undefined') {
+    return false
+  }
+  const signal = PublicKeyCredential.signalUnknownCredential
+  if (typeof signal !== 'function') return false
+  try {
+    await signal.call(PublicKeyCredential, {
+      rpId: rpId || window.location.hostname,
+      credentialId,
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function passkeyErrorMessage(error) {
   const name = error?.name || ''
   if (name === 'NotAllowedError' || name === 'AbortError') return '已取消通行密钥验证或验证超时'
