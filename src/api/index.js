@@ -11,6 +11,9 @@ const auth = {
   login: (payload) => request.post('/auth/login', payload),
   register: (payload) => request.post('/auth/register', payload),
   logout: () => request.post('/auth/logout'),
+  // 通行密钥（MFA）登录：免 Turnstile，走 WebAuthn 挑战-签名
+  passkeyLoginOptions: (payload = {}) => request.post('/auth/passkey/login/options', payload),
+  passkeyLoginVerify: (payload) => request.post('/auth/passkey/login/verify', payload),
 }
 
 const guestbook = {
@@ -72,6 +75,10 @@ const user = {
   updateEmail: (email) => request.put('/user/account/email', { email }),
   updatePassword: (oldPassword, newPassword) =>
     request.put('/user/account/password', { old_password: oldPassword, new_password: newPassword }),
+  passkeys: () => request.get('/user/passkeys'),
+  passkeyRegisterOptions: () => request.post('/user/passkeys/options'),
+  passkeyRegister: (payload) => request.post('/user/passkeys', payload),
+  passkeyDelete: (id) => request.delete(`/user/passkeys/${id}`),
   privacy: () => request.get('/user/privacy'),
   updatePrivacy: (payload) => request.put('/user/privacy', payload),
   history: (params) => request.get('/user/history', { params }),

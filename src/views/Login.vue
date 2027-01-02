@@ -14,6 +14,10 @@
         <button class="btn btn-primary auth-submit" type="submit" :disabled="busy">
           {{ busy ? '登录中…' : '登 录' }}
         </button>
+        <div class="auth-divider"><span>或</span></div>
+        <button class="btn btn-ghost auth-submit" type="button" :disabled="busy" @click="loginWithPasskey">
+          使用通行密钥登录
+        </button>
         <p class="auth-alt">
           还没有账号？<router-link v-if="siteStore.registrationEnabled" :to="{ name: 'Register' }">立即注册</router-link><span v-else>注册已关闭</span>
         </p>
@@ -30,6 +34,7 @@ import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import { useToast } from '@/components/common/useToast'
 import TurnstileField from '@/components/common/TurnstileField.vue'
+import { getPasskeyAssertion, isPasskeySupported, passkeyErrorMessage } from '@/utils/passkey'
 
 const router = useRouter()
 const route = useRoute()
@@ -65,6 +70,28 @@ async function submit() {
   } catch (e) {
     toast(e.message || '登录失败', 'error')
     turnstile.value?.reset()
+  } finally {
+    busy.value = false
+  }
+}
+
+// 通行密钥登录无需 Turnstile：WebAuthn 挑战-签名本身完成身份认证。
+async function loginWithPasskey() {
+  if (!isPasskeySupported()) {
+    toast('当前浏览器不支持通行密钥，请使用密码登录', 'warning')
+    return
+  }
+  busy.value = true
+  try {
+    const { session, options } = await api.auth.passkeyLoginOptions()
+    const response = await getPasskeyAssertion(options)
+    const data = await api.auth.passkeyLoginVerify({ session, response })
+    userStore.saveAuth(data.uid, data.token)
+    await userStore.fetchProfile()
+    toast(`欢迎回来，${userStore.username}`, 'success')
+    router.push(route.query.redirect || '/')
+  } catch (e) {
+    toast(passkeyErrorMessage(e), 'error')
   } finally {
     busy.value = false
   }
@@ -118,6 +145,21 @@ async function submit() {
   width: 100%;
   height: 42px;
   font-size: 15px;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  color: var(--color-text-light);
+  font-size: 12px;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border-light);
 }
 .auth-alt {
   text-align: center;

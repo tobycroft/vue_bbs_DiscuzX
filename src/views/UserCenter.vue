@@ -230,6 +230,42 @@
           </div>
         </section>
 
+        <!-- MFA / 通行密钥 -->
+        <section v-else-if="activeTab === 'mfa'" class="card uc-panel">
+          <h3>MFA 设置 · 通行密钥</h3>
+          <p class="mfa-hint">
+            可以为账号绑定多个通行密钥（Touch ID / Face ID / 硬件安全密钥）。使用密钥登录无需密码与 Turnstile 人机验证；
+            修改密码后，所有设备的登录状态（包括通过密钥登录的会话）都会立即失效。
+          </p>
+          <div class="mfa-add">
+            <input
+              v-model.trim="passkeyName"
+              class="pf-input"
+              maxlength="64"
+              placeholder="密钥名称（可选，如 MacBook Touch ID）"
+            />
+            <button class="btn btn-primary btn-small" :disabled="addingPasskey" @click="addPasskey">
+              {{ addingPasskey ? '添加中…' : '添加通行密钥' }}
+            </button>
+          </div>
+          <Loading v-if="passkeysLoading" />
+          <EmptyState v-else-if="!passkeys.length" text="尚未绑定通行密钥" />
+          <ul v-else class="item-list mfa-list">
+            <li v-for="k in passkeys" :key="k.id" class="item-row">
+              <div class="mfa-key-info">
+                <b>{{ k.name || `通行密钥 #${k.id}` }}</b>
+                <span class="item-meta">
+                  添加于 {{ fullTime(k.created_at) }}
+                  <template v-if="k.last_used_at"> · 最近使用 {{ fullTime(k.last_used_at) }}</template>
+                </span>
+              </div>
+              <button class="btn-mini ghost" :disabled="deletingPasskeyId === k.id" @click="removePasskey(k)">
+                {{ deletingPasskeyId === k.id ? '删除中…' : '删除' }}
+              </button>
+            </li>
+          </ul>
+        </section>
+
         <!-- 隐私设置 -->
         <section v-else-if="activeTab === 'privacy'" class="card uc-panel">
           <h3>隐私设置</h3>
@@ -263,10 +299,12 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
-import { relativeTime, abbrNumber } from '@/utils/format'
+import { relativeTime, fullTime, abbrNumber } from '@/utils/format'
+import { createPasskey, isPasskeySupported, passkeyErrorMessage } from '@/utils/passkey'
 import { useToast } from '@/components/common/useToast'
 import Avatar from '@/components/common/Avatar.vue'
 import ImageUploader from '@/components/common/ImageUploader.vue'
@@ -277,6 +315,7 @@ import ChatWindow from '@/components/chat/ChatWindow.vue'
 
 const userStore = useUserStore()
 const siteStore = useSiteStore()
+const router = useRouter()
 const { toast } = useToast()
 
 function onColorModeChange(e) {
@@ -291,6 +330,7 @@ const tabs = [
   { key: 'history', label: '浏览历史' },
   { key: 'friends', label: '好友' },
   { key: 'security', label: '账号安全' },
+  { key: 'mfa', label: 'MFA 设置' },
   { key: 'privacy', label: '隐私设置' },
   { key: 'pokes', label: '打招呼' },
   { key: 'credits', label: '积分' },
@@ -317,6 +357,12 @@ const emailForm = ref({ email: '' })
 const passwordForm = ref({ oldPassword: '', newPassword: '' })
 const savingEmail = ref(false)
 const savingPassword = ref(false)
+
+const passkeys = ref([])
+const passkeysLoading = ref(false)
+const passkeyName = ref('')
+const addingPasskey = ref(false)
+const deletingPasskeyId = ref(0)
 
 const privacyOptions = [
   { key: 'allow_search', label: '允许他人搜索到我', desc: '关闭后他人无法通过用户名搜索到我的资料' },
@@ -349,6 +395,7 @@ function switchTab(key) {
   if (key === 'history') loadHistory()
   if (key === 'friends') loadFriends()
   if (key === 'privacy') loadPrivacy()
+  if (key === 'mfa') loadPasskeys()
 }
 
 async function loadList(key) {
@@ -466,11 +513,61 @@ async function savePassword() {
   try {
     await api.user.updatePassword(oldPassword, newPassword)
     passwordForm.value = { oldPassword: '', newPassword: '' }
-    toast('密码已更新', 'success')
+    // 后端已吊销全部会话（含密钥登录），本地登录态同步清空并引导重新登录。
+    userStore.logout()
+    toast('密码已更新，所有设备已下线，请重新登录', 'success')
+    router.push({ name: 'Login' })
   } catch (e) {
     toast(e.message || '修改失败', 'error')
   } finally {
     savingPassword.value = false
+  }
+}
+
+async function loadPasskeys() {
+  passkeysLoading.value = true
+  try {
+    const data = await api.user.passkeys()
+    passkeys.value = data?.list || []
+  } catch (e) {
+    toast(e.message || '加载通行密钥失败', 'error')
+    passkeys.value = []
+  } finally {
+    passkeysLoading.value = false
+  }
+}
+
+async function addPasskey() {
+  if (!isPasskeySupported()) {
+    toast('当前浏览器不支持通行密钥（需 HTTPS 环境）', 'warning')
+    return
+  }
+  addingPasskey.value = true
+  try {
+    const { session, options } = await api.user.passkeyRegisterOptions()
+    const response = await createPasskey(options)
+    const data = await api.user.passkeyRegister({ session, response, name: passkeyName.value })
+    passkeys.value = data?.list || passkeys.value
+    passkeyName.value = ''
+    toast('通行密钥已添加', 'success')
+  } catch (e) {
+    toast(passkeyErrorMessage(e), 'error')
+  } finally {
+    addingPasskey.value = false
+  }
+}
+
+async function removePasskey(k) {
+  if (!window.confirm(`确定删除通行密钥「${k.name || `#${k.id}`}」吗？`)) return
+  deletingPasskeyId.value = k.id
+  try {
+    const data = await api.user.passkeyDelete(k.id)
+    passkeys.value = data?.list || passkeys.value.filter((x) => x.id !== k.id)
+    toast('通行密钥已删除', 'success')
+  } catch (e) {
+    toast(e.message || '删除失败', 'error')
+  } finally {
+    deletingPasskeyId.value = 0
   }
 }
 
@@ -940,6 +1037,30 @@ async function rejectApply(a) {
   font-size: 12px;
   color: var(--color-text-secondary);
   flex-shrink: 0;
+}
+.mfa-hint {
+  margin: -4px 0 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+.mfa-add {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.mfa-add .pf-input {
+  max-width: 420px;
+}
+.mfa-key-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.mfa-key-info b {
+  font-size: 14px;
 }
 @media (max-width: 760px) {
   .uc-layout {
