@@ -247,7 +247,11 @@
               <span class="row-label">缓存时长（秒）</span>
               <input v-model.number="sitemapForm.cache_ttl" class="small-input" type="number" :min="sitemapMinTtl" :max="sitemapMaxTtl" />
             </label>
-            <p class="section-hint">Sitemap 数据生成后写入 Redis，超过缓存时长后下次访问会自动重建；范围 {{ sitemapMinTtl }}~{{ sitemapMaxTtl }} 秒（默认 3600 秒）。保存设置不会立即重建缓存，可点击「立即更新 Sitemap」。</p>
+            <label class="settings-row">
+              <span class="row-label">单个 Sitemap 链接数</span>
+              <input v-model.number="sitemapForm.page_size" class="small-input" type="number" :min="sitemapMinPageSize" :max="sitemapMaxPageSize" />
+            </label>
+            <p class="section-hint">单个子 Sitemap 最多容纳 {{ sitemapMinPageSize }}~{{ sitemapMaxPageSize }} 条链接（默认 {{ sitemapDefaultPageSize }} 条，不超过协议上限 50000 条）；调小会增加分页数量。Sitemap 数据生成后写入 Redis，超过缓存时长后下次访问会自动重建；缓存时长范围 {{ sitemapMinTtl }}~{{ sitemapMaxTtl }} 秒（默认 3600 秒）。保存设置不会立即重建缓存，可点击「立即更新 Sitemap」。</p>
             <div class="settings-actions">
               <button class="primary-btn" type="submit" :disabled="sitemapSaving">{{ sitemapSaving ? '保存中…' : '保存 Sitemap 设置' }}</button>
               <button class="small-btn sitemap-refresh-btn" type="button" :disabled="sitemapRefreshing" @click="refreshSitemapNow">{{ sitemapRefreshing ? '生成中…' : '立即更新 Sitemap' }}</button>
@@ -259,6 +263,7 @@
             <span>缓存剩余：{{ sitemapStatus.expires_in > 0 ? sitemapStatus.expires_in + ' 秒' : '已过期/未生成' }}</span>
             <span>公开版块：{{ sitemapStatus.forum_count || 0 }}</span>
             <span>公开帖子：{{ sitemapStatus.thread_count || 0 }}（{{ sitemapStatus.thread_pages || 0 }} 个分页）</span>
+            <span>当前缓存单页上限：{{ sitemapStatus.page_size_used || sitemapStatus.page_size || sitemapDefaultPageSize }} 条</span>
             <span>Redis：{{ sitemapStatus.redis_enabled ? '已启用' : '未启用（降级本地缓存）' }}</span>
           </div>
           <div class="sitemap-links">
@@ -533,9 +538,12 @@ const attachLinkDays = computed(() => {
   const n = Number(attachLinkForm.temp_url_ttl) || 0
   return n > 0 ? String(Number((n / 86400).toFixed(2))) : '—'
 })
-const sitemapForm = reactive({ base_url: '', cache_ttl: 3600 })
+const sitemapForm = reactive({ base_url: '', cache_ttl: 3600, page_size: 20000 })
 const sitemapMinTtl = 60
 const sitemapMaxTtl = 604800
+const sitemapMinPageSize = 500
+const sitemapMaxPageSize = 50000
+const sitemapDefaultPageSize = 20000
 const sitemapSaving = ref(false)
 const sitemapRefreshing = ref(false)
 const sitemapStatus = reactive({
@@ -545,6 +553,8 @@ const sitemapStatus = reactive({
   forum_count: 0,
   thread_count: 0,
   thread_pages: 0,
+  page_size: 20000,
+  page_size_used: 0,
   redis_enabled: false,
 })
 const sitemapBase = computed(() => {
@@ -934,6 +944,7 @@ async function loadSitemapSettings() {
     const data = await api.admin.sitemapSettings()
     sitemapForm.base_url = data?.base_url || ''
     sitemapForm.cache_ttl = Number(data?.cache_ttl ?? 3600)
+    sitemapForm.page_size = Number(data?.page_size ?? sitemapDefaultPageSize)
   } catch (e) { handleError(e, 'Sitemap 设置加载失败') }
 }
 async function loadSitemapStatus() {
@@ -941,12 +952,17 @@ async function loadSitemapStatus() {
 }
 async function saveSitemapSettings() {
   const ttl = Number(sitemapForm.cache_ttl)
+  const pageSize = Number(sitemapForm.page_size)
   if (!Number.isInteger(ttl) || ttl < sitemapMinTtl || ttl > sitemapMaxTtl) { toast(`缓存时长需为 ${sitemapMinTtl} 到 ${sitemapMaxTtl} 秒`, 'warning'); return }
+  if (!Number.isInteger(pageSize) || pageSize < sitemapMinPageSize || pageSize > sitemapMaxPageSize) {
+    toast(`单个 Sitemap 链接数需为 ${sitemapMinPageSize} 到 ${sitemapMaxPageSize} 条`, 'warning'); return
+  }
   sitemapSaving.value = true
   try {
-    const data = await api.admin.updateSitemapSettings({ base_url: sitemapForm.base_url, cache_ttl: ttl })
+    const data = await api.admin.updateSitemapSettings({ base_url: sitemapForm.base_url, cache_ttl: ttl, page_size: pageSize })
     sitemapForm.base_url = data?.base_url || ''
     sitemapForm.cache_ttl = Number(data?.cache_ttl ?? ttl)
+    sitemapForm.page_size = Number(data?.page_size ?? pageSize)
     toast('Sitemap 设置已保存', 'success')
   } catch (e) { handleError(e, 'Sitemap 设置保存失败') } finally { sitemapSaving.value = false }
 }
