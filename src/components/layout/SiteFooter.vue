@@ -36,6 +36,7 @@ const displayOptions = [
       >{{ siteStore.siteIcp }}</a>
       <div class="perf-info">
         <RouterLink class="guestbook-link" to="/guestbook">站长留言板</RouterLink> ·
+        <a class="guestbook-link" href="/sitemap.html">站点地图</a> ·
         处理时间 {{ fixed(pagePerf.processTime) }} 秒 · SQL 执行 {{ fixed(pagePerf.sqlTime) }} 秒
       </div>
     </div>
