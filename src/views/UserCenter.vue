@@ -305,7 +305,7 @@ import api from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import { relativeTime, fullTime, abbrNumber } from '@/utils/format'
-import { createPasskey, isPasskeySupported, passkeyErrorMessage, signalUnknownCredential } from '@/utils/passkey'
+import { PASSKEY_RP_ID, createPasskey, isPasskeySupported, passkeyErrorMessage, signalUnknownCredential } from '@/utils/passkey'
 import { useToast } from '@/components/common/useToast'
 import Avatar from '@/components/common/Avatar.vue'
 import ImageUploader from '@/components/common/ImageUploader.vue'
@@ -542,19 +542,33 @@ async function loadPasskeys() {
 
 async function addPasskey() {
   if (!isPasskeySupported()) {
-    toast('当前浏览器不支持通行密钥（需 HTTPS 环境）', 'warning')
+    toast(
+      window.isSecureContext
+        ? '当前浏览器不支持通行密钥，请改用 Microsoft Edge 或 Chrome'
+        : `当前页面不是 HTTPS 安全上下文，请通过 https://${PASSKEY_RP_ID} 打开`,
+      'warning',
+    )
     return
   }
   addingPasskey.value = true
+  let rpId = ''
   try {
     const { session, options } = await api.user.passkeyRegisterOptions()
+    rpId = options?.publicKey?.rp?.id || options?.rp_id || PASSKEY_RP_ID
+    if (window.location.hostname !== rpId) {
+      toast(
+        `通行密钥绑定域名为 ${rpId}，请通过 https://${rpId}/user/center 添加`,
+        'warning',
+      )
+      return
+    }
     const response = await createPasskey(options)
     const data = await api.user.passkeyRegister({ session, response, name: passkeyName.value })
     passkeys.value = data?.list || passkeys.value
     passkeyName.value = ''
     toast('通行密钥已添加', 'success')
   } catch (e) {
-    toast(passkeyErrorMessage(e), 'error')
+    toast(passkeyErrorMessage(e, rpId), 'error')
   } finally {
     addingPasskey.value = false
   }

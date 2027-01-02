@@ -99,7 +99,9 @@
     if (error && error.name === 'NotAllowedError') {
       message = '已取消通行密钥验证';
     } else if (error && error.name === 'SecurityError') {
-      message = '浏览器拒绝验证通行密钥，请确认通过 https://stboy.tuuz.fun 访问';
+      message = window.isSecureContext
+        ? '浏览器拒绝通行密钥验证，请确认在 https://stboy.tuuz.fun 直接打开（非内嵌窗口）' + (error.message ? '：' + error.message : '')
+        : '当前页面不是 HTTPS 安全上下文，请通过 https://stboy.tuuz.fun 打开';
     } else if (error && error.message) {
       message = error.message;
     }

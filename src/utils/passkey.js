@@ -2,6 +2,9 @@
 // 后端 go-webauthn 返回标准 PublicKeyCredentialCreationOptions / RequestOptions JSON，
 // 这里负责 base64url ↔ ArrayBuffer 转换与 PublicKeyCredential 结果序列化。
 
+// 与后端 WEBAUTHN_RP_ID 保持一致；通行密钥只在该域名（及其子域）下可用。
+export const PASSKEY_RP_ID = 'stboy.tuuz.fun'
+
 export function isPasskeySupported() {
   return typeof window !== 'undefined' && !!window.PublicKeyCredential
 }
@@ -117,11 +120,23 @@ export async function signalUnknownCredential(credentialId, rpId) {
   }
 }
 
-export function passkeyErrorMessage(error) {
+export function passkeyErrorMessage(error, expectedRpId = '') {
   const name = error?.name || ''
   if (name === 'NotAllowedError' || name === 'AbortError') return '已取消通行密钥验证或验证超时'
   if (name === 'NotSupportedError') return '当前设备不支持通行密钥'
-  if (name === 'SecurityError') return '通行密钥需要在 HTTPS 安全环境下使用'
+  if (name === 'SecurityError') {
+    const secure = typeof window !== 'undefined' && window.isSecureContext
+    if (!secure) {
+      return `当前页面不是 HTTPS 安全上下文，请通过 https://${expectedRpId || window.location.host} 重新打开`
+    }
+    const host = typeof window !== 'undefined' ? window.location.hostname : ''
+    if (expectedRpId && host !== expectedRpId) {
+      return `当前访问域名 ${host} 与通行密钥绑定域名 ${expectedRpId} 不一致，请通过 https://${expectedRpId} 打开`
+    }
+    // HTTPS 下仍报 SecurityError 多由浏览器策略（内嵌窗口、权限策略、凭据提供者拒绝）引起，
+    // 不能笼统提示为「需要 HTTPS」，否则会把真正原因掩盖掉。
+    return `浏览器拒绝了通行密钥验证（${error?.message || '安全策略限制'}），请确认在 https://${expectedRpId || host} 直接打开且未被内嵌窗口限制`
+  }
   if (name === 'InvalidStateError') return '该通行密钥已在本设备注册过'
   return error?.message || '通行密钥操作失败'
 }

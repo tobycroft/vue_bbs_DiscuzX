@@ -36,6 +36,7 @@ import { useToast } from '@/components/common/useToast'
 import TurnstileField from '@/components/common/TurnstileField.vue'
 import { ApiError } from '@/api/request'
 import {
+  PASSKEY_RP_ID,
   PASSKEY_UNKNOWN_CREDENTIAL_CODE,
   getPasskeyAssertion,
   isPasskeySupported,
@@ -85,7 +86,12 @@ async function submit() {
 // 通行密钥登录无需 Turnstile：WebAuthn 挑战-签名本身完成身份认证。
 async function loginWithPasskey() {
   if (!isPasskeySupported()) {
-    toast('当前浏览器不支持通行密钥，请使用密码登录', 'warning')
+    toast(
+      window.isSecureContext
+        ? '当前浏览器不支持通行密钥，请使用密码登录'
+        : `当前页面不是 HTTPS 安全上下文，请通过 https://${PASSKEY_RP_ID} 打开`,
+      'warning',
+    )
     return
   }
   busy.value = true
@@ -94,7 +100,11 @@ async function loginWithPasskey() {
   try {
     const result = await api.auth.passkeyLoginOptions()
     const { session, options } = result
-    rpId = result.rp_id || window.location.hostname
+    rpId = result.rp_id || PASSKEY_RP_ID
+    if (window.location.hostname !== rpId) {
+      toast(`通行密钥绑定域名为 ${rpId}，请通过 https://${rpId}/login 登录`, 'warning')
+      return
+    }
     const response = await getPasskeyAssertion(options)
     assertionId = response.rawId || response.id || ''
     const data = await api.auth.passkeyLoginVerify({ session, response })
@@ -114,7 +124,7 @@ async function loginWithPasskey() {
       )
       return
     }
-    toast(passkeyErrorMessage(e), 'error')
+    toast(passkeyErrorMessage(e, rpId), 'error')
   } finally {
     busy.value = false
   }
