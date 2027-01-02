@@ -258,6 +258,7 @@
                 <span class="item-meta">
                   添加于 {{ fullTime(k.created_at) }}
                   <template v-if="k.last_used_at"> · 最近使用 {{ fullTime(k.last_used_at) }}</template>
+                  <template v-if="k.rp_id"> · 域名 {{ k.rp_id }}</template>
                 </span>
               </div>
               <button class="btn-mini ghost" :disabled="deletingPasskeyId === k.id" @click="removePasskey(k)">
@@ -305,7 +306,7 @@ import api from '@/api'
 import { useUserStore } from '@/stores/user'
 import { useSiteStore } from '@/stores/site'
 import { relativeTime, fullTime, abbrNumber } from '@/utils/format'
-import { PASSKEY_RP_ID, createPasskey, isPasskeySupported, passkeyErrorMessage, signalUnknownCredential } from '@/utils/passkey'
+import { createPasskey, isPasskeySupported, passkeyErrorMessage, signalUnknownCredential } from '@/utils/passkey'
 import { useToast } from '@/components/common/useToast'
 import Avatar from '@/components/common/Avatar.vue'
 import ImageUploader from '@/components/common/ImageUploader.vue'
@@ -545,7 +546,7 @@ async function addPasskey() {
     toast(
       window.isSecureContext
         ? '当前浏览器不支持通行密钥，请改用 Microsoft Edge 或 Chrome'
-        : `当前页面不是 HTTPS 安全上下文，请通过 https://${PASSKEY_RP_ID} 打开`,
+        : `当前页面不是 HTTPS 安全上下文，请通过 https://${window.location.hostname} 打开`,
       'warning',
     )
     return
@@ -554,7 +555,7 @@ async function addPasskey() {
   let rpId = ''
   try {
     const { session, options } = await api.user.passkeyRegisterOptions()
-    rpId = options?.publicKey?.rp?.id || options?.rp_id || PASSKEY_RP_ID
+    rpId = options?.publicKey?.rp?.id || options?.rp_id || window.location.hostname
     if (window.location.hostname !== rpId) {
       toast(
         `通行密钥绑定域名为 ${rpId}，请通过 https://${rpId}/user/center 添加`,
@@ -581,7 +582,10 @@ async function removePasskey(k) {
     const data = await api.user.passkeyDelete(k.id)
     passkeys.value = data?.list || passkeys.value.filter((x) => x.id !== k.id)
     // 服务端已删除，同步通知浏览器清理本地残留的通行密钥（best-effort）。
-    const cleaned = await signalUnknownCredential(data?.credential_id || k.credential_id, passkeyRpId.value)
+    const cleaned = await signalUnknownCredential(
+      data?.credential_id || k.credential_id,
+      k.rp_id || passkeyRpId.value,
+    )
     toast(cleaned ? '通行密钥已删除，已同步清理浏览器本地密钥' : '通行密钥已删除', 'success')
   } catch (e) {
     toast(e.message || '删除失败', 'error')

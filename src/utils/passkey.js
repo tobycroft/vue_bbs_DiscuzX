@@ -2,9 +2,6 @@
 // 后端 go-webauthn 返回标准 PublicKeyCredentialCreationOptions / RequestOptions JSON，
 // 这里负责 base64url ↔ ArrayBuffer 转换与 PublicKeyCredential 结果序列化。
 
-// 与后端 WEBAUTHN_RP_ID 保持一致；通行密钥只在该域名（及其子域）下可用。
-export const PASSKEY_RP_ID = 'stboy.tuuz.fun'
-
 export function isPasskeySupported() {
   return typeof window !== 'undefined' && !!window.PublicKeyCredential
 }
@@ -127,7 +124,7 @@ export function passkeyErrorMessage(error, expectedRpId = '') {
   if (name === 'SecurityError') {
     const secure = typeof window !== 'undefined' && window.isSecureContext
     if (!secure) {
-      return `当前页面不是 HTTPS 安全上下文，请通过 https://${expectedRpId || window.location.host} 重新打开`
+      return `当前页面不是 HTTPS 安全上下文，请通过 https://${expectedRpId || window.location.hostname} 重新打开`
     }
     const host = typeof window !== 'undefined' ? window.location.hostname : ''
     if (expectedRpId && host !== expectedRpId) {

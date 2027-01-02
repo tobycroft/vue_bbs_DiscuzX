@@ -36,7 +36,6 @@ import { useToast } from '@/components/common/useToast'
 import TurnstileField from '@/components/common/TurnstileField.vue'
 import { ApiError } from '@/api/request'
 import {
-  PASSKEY_RP_ID,
   PASSKEY_UNKNOWN_CREDENTIAL_CODE,
   getPasskeyAssertion,
   isPasskeySupported,
@@ -89,7 +88,7 @@ async function loginWithPasskey() {
     toast(
       window.isSecureContext
         ? '当前浏览器不支持通行密钥，请使用密码登录'
-        : `当前页面不是 HTTPS 安全上下文，请通过 https://${PASSKEY_RP_ID} 打开`,
+        : `当前页面不是 HTTPS 安全上下文，请通过 https://${window.location.hostname} 打开`,
       'warning',
     )
     return
@@ -100,7 +99,7 @@ async function loginWithPasskey() {
   try {
     const result = await api.auth.passkeyLoginOptions()
     const { session, options } = result
-    rpId = result.rp_id || PASSKEY_RP_ID
+    rpId = result.rp_id || options?.publicKey?.rp?.id || window.location.hostname
     if (window.location.hostname !== rpId) {
       toast(`通行密钥绑定域名为 ${rpId}，请通过 https://${rpId}/login 登录`, 'warning')
       return
